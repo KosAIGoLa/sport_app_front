@@ -24,16 +24,6 @@ A modern **Flutter** mobile app for sports live streaming, match schedules, real
 
 ---
 
-## Screenshots
-
-Preview of the home **Recommend** tab (live grid, World Cup chips, daily tasks FAB):
-
-![App preview](./screen/img.png)
-
-Same asset: [`./screen/img.png`](./screen/img.png) · [`./docs/screens/img.png`](./docs/screens/img.png)
-
----
-
 ## Architecture
 
 ### High-level overview
