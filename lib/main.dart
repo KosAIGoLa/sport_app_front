@@ -6,7 +6,7 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // FLV + HLS (encrypted m3u8) native libs
+  // 西瓜播放器 (xgplayer) host — FLV / HLS
   await LivePlayerSuite.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(

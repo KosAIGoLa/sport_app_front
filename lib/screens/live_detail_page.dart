@@ -157,8 +157,13 @@ class _LiveDetailPageState extends State<LiveDetailPage>
 
   LiveStream get stream => widget.stream;
 
-  LiveSource get _currentSource =>
-      _playSources[_sourceIndex.clamp(0, _playSources.length - 1)];
+  LiveSource get _currentSource {
+    if (_playSources.isEmpty) {
+      return StreamUrlResolver.resolve(stream).first;
+    }
+    final i = _sourceIndex.clamp(0, _playSources.length - 1);
+    return _playSources[i];
+  }
 
   @override
   void initState() {
@@ -780,12 +785,13 @@ class _LiveDetailPageState extends State<LiveDetailPage>
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    final c1 = stream.thumbnailColors.length > 1
-        ? stream.thumbnailColors[1]
-        : stream.thumbnailColors[0];
+    final c1 = stream.color1;
+    final keyboardBottom = MediaQuery.viewInsetsOf(context).bottom;
 
     return Scaffold(
       backgroundColor: Colors.white,
+      // Keep video area stable; lift chat input with keyboard inset instead.
+      resizeToAvoidBottomInset: false,
       body: Column(
         children: [
           // ── Video area (FLV + encrypted m3u8 suite) ─────────
@@ -1351,77 +1357,85 @@ class _LiveDetailPageState extends State<LiveDetailPage>
           // ── Tab body ────────────────────────────────────────
           Expanded(child: _buildTabBody()),
 
-          // ── Bottom input ────────────────────────────────────
-          SafeArea(
-            top: false,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0xFFEEEEEE))),
-              ),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: _showEmojiPicker,
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFDDDDDD)),
-                      ),
-                      child: const Icon(
-                        Icons.emoji_emotions_outlined,
-                        color: AppColors.textSecondary,
-                        size: 22,
+          // ── Bottom input (home indicator + keyboard) ────────
+          AnimatedPadding(
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            padding: EdgeInsets.only(bottom: keyboardBottom),
+            child: SafeArea(
+              top: false,
+              // When keyboard is open, home-indicator inset is already covered
+              // by viewInsets; avoid double bottom gap.
+              bottom: keyboardBottom == 0,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: Color(0xFFEEEEEE))),
+                ),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: _showEmojiPicker,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFFDDDDDD)),
+                        ),
+                        child: const Icon(
+                          Icons.emoji_emotions_outlined,
+                          color: AppColors.textSecondary,
+                          size: 22,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Container(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF5F5F7),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: TextField(
-                        controller: _chatCtrl,
-                        focusNode: _chatFocus,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _sendChat(),
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          border: InputBorder.none,
-                          hintText: '说点什么...',
-                          hintStyle: TextStyle(
-                            color: AppColors.tabInactive,
-                            fontSize: 14,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF5F5F7),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: TextField(
+                          controller: _chatCtrl,
+                          focusNode: _chatFocus,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _sendChat(),
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            border: InputBorder.none,
+                            hintText: '说点什么...',
+                            hintStyle: TextStyle(
+                              color: AppColors.tabInactive,
+                              fontSize: 14,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: _sendChat,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        color: AppColors.hotPink,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.send_rounded,
-                        color: Colors.white,
-                        size: 20,
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: _sendChat,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          color: AppColors.hotPink,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.send_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -1480,7 +1494,7 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                       gradient: LinearGradient(
                         colors: [
                           Colors.transparent,
-                          stream.thumbnailColors.first.withValues(alpha: 0.5),
+                          stream.color0.withValues(alpha: 0.5),
                         ],
                       ),
                     ),

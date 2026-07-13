@@ -167,12 +167,8 @@ class _LivePageState extends State<LivePage> {
       status: stream.isLive
           ? ScheduleMatchStatus.live
           : ScheduleMatchStatus.upcoming,
-      homeColor: stream.thumbnailColors.isNotEmpty
-          ? stream.thumbnailColors[0]
-          : const Color(0xFF1B5E20),
-      awayColor: stream.thumbnailColors.length > 1
-          ? stream.thumbnailColors[1]
-          : const Color(0xFF0D47A1),
+      homeColor: stream.color0,
+      awayColor: stream.color1,
     );
   }
 

@@ -252,16 +252,29 @@ class UserStore extends ChangeNotifier {
     ];
 
     final streams = MockData.streams;
+    LiveStream? at(int i) =>
+        (i >= 0 && i < streams.length) ? streams[i] : null;
+
     history = [
-      WatchRecord(stream: streams[0], watchedAt: DateTime.now().subtract(const Duration(minutes: 30))),
-      WatchRecord(stream: streams[8], watchedAt: DateTime.now().subtract(const Duration(hours: 2))),
-      WatchRecord(stream: streams[10], watchedAt: DateTime.now().subtract(const Duration(hours: 5))),
-      WatchRecord(stream: streams[20], watchedAt: DateTime.now().subtract(const Duration(days: 1))),
-      WatchRecord(stream: streams[23], watchedAt: DateTime.now().subtract(const Duration(days: 1, hours: 3))),
-      WatchRecord(stream: streams[15], watchedAt: DateTime.now().subtract(const Duration(days: 2))),
+      for (final entry in <(int, Duration)>[
+        (0, const Duration(minutes: 30)),
+        (8, const Duration(hours: 2)),
+        (10, const Duration(hours: 5)),
+        (20, const Duration(days: 1)),
+        (23, const Duration(days: 1, hours: 3)),
+        (15, const Duration(days: 2)),
+      ])
+        if (at(entry.$1) != null)
+          WatchRecord(
+            stream: at(entry.$1)!,
+            watchedAt: DateTime.now().subtract(entry.$2),
+          ),
     ];
 
-    favorites = [streams[0], streams[6], streams[11], streams[21], streams[24]];
+    favorites = [
+      for (final i in [0, 6, 11, 21, 24])
+        if (at(i) != null) at(i)!,
+    ];
 
     gifts = [
       GiftRecord(name: '火箭', icon: Icons.rocket_launch, count: 12, from: '球迷001', time: '今天 14:20', coinValue: 500),
@@ -440,7 +453,8 @@ class UserStore extends ChangeNotifier {
   }
 
   void checkIn() {
-    final task = tasks.firstWhere((t) => t.id == 't1');
+    final task = tasks.where((t) => t.id == 't1').firstOrNull;
+    if (task == null) return;
     if (task.progress < task.target) {
       task.progress = task.target;
       notifyListeners();

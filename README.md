@@ -182,7 +182,7 @@ UserStore
 | Framework | Flutter 3.x (Material 3) |
 | Language | Dart 3 |
 | State | `ChangeNotifier` + `ListenableBuilder` |
-| Player | **media_kit** suite — HTTP-FLV + HLS/m3u8 (AES-128) + **danmaku (弹幕)** |
+| Player | **西瓜播放器 (xgplayer)** — FLV + HLS/m3u8 + **danmaku**（WebView 宿主） |
 | Backend | Mock only (no network required) |
 | Platforms | Android / iOS / Web / Desktop (Flutter multi-platform) |
 
@@ -190,12 +190,13 @@ UserStore
 
 | File | Role |
 |------|------|
-| `live_source.dart` | `LiveSource` model: FLV / HLS / AES flags + headers |
-| `live_player_engine.dart` | `media_kit` engine wrapper |
-| `live_player_view.dart` | Video surface + **danmaku** + retry / protocol badge |
+| `live_source.dart` | `LiveSource` model: FLV / HLS / progressive |
+| `live_player_engine.dart` | 西瓜 xgplayer WebView 引擎 + JS bridge |
+| `live_player_view.dart` | WebView 表面 + **danmaku** + 重试 / 协议角标 |
 | `live_marquee.dart` | Danmaku layer + controller (`pushDanmaku`) |
-| `stream_url_resolver.dart` | Maps `LiveStream` → playable URLs |
+| `stream_url_resolver.dart` | Maps `LiveStream` → FLV/HLS URLs |
 | `live_player_suite.dart` | Public exports |
+| `assets/player/xg_host.html` | xgplayer + flv/hls 插件宿主页 |
 
 **Usage (production):**
 
@@ -203,7 +204,7 @@ UserStore
 // HTTP-FLV live
 LiveSource.flvLive(flvUrl: 'https://cdn.example.com/live.flv');
 
-// Encrypted live m3u8 (AES-128 keys from playlist #EXT-X-KEY)
+// Encrypted live m3u8 (AES via playlist when CDN supports)
 LiveSource.encryptedHls(
   m3u8Url: 'https://cdn.example.com/live/index.m3u8',
   headers: {'Authorization': 'Bearer <token>'},
@@ -214,7 +215,7 @@ LiveStream(..., flvUrl: '...', hlsUrl: '...', playHeaders: {...});
 
 // Danmaku on the player surface:
 final key = GlobalKey<LivePlayerViewState>();
-LivePlayerView(key: key, source: flv, enableDanmaku: true);
+LivePlayerView(key: key, source: hls, enableDanmaku: true);
 key.currentState?.pushDanmaku('冲冲冲', highlight: true);
 ```
 

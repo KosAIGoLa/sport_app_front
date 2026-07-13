@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import '../theme/app_theme.dart';
 import 'live_marquee.dart';
 import 'live_player_engine.dart';
 import 'live_source.dart';
 
-/// Live video surface: FLV + encrypted m3u8 + **danmaku (弹幕) playback**.
+/// Live video surface powered by **西瓜播放器 (xgplayer)** + 弹幕层.
 class LivePlayerView extends StatefulWidget {
   const LivePlayerView({
     super.key,
@@ -28,16 +28,12 @@ class LivePlayerView extends StatefulWidget {
   final LiveSource source;
   final bool autoPlay;
   final bool showControls;
+  /// Kept for API compatibility; xgplayer fills the WebView surface.
   final BoxFit fit;
   final Widget? overlay;
 
-  /// Shared controller; if null and [enableDanmaku], one is created.
   final LiveMarqueeController? marquee;
-
-  /// Enable built-in **弹幕** layer on the video.
   final bool enableDanmaku;
-
-  /// Optional announcement ticker (off by default).
   final bool showTicker;
   final List<String> initialTickerMessages;
 
@@ -78,7 +74,10 @@ class LivePlayerViewState extends State<LivePlayerView> {
     }
     _engine = LivePlayerEngine();
     _bind();
-    _open(widget.source);
+    // Wait until WebView is in the tree before loading xgplayer host.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _open(widget.source);
+    });
   }
 
   @override
@@ -94,13 +93,13 @@ class LivePlayerViewState extends State<LivePlayerView> {
   }
 
   void _bind() {
-    _playingSub = _engine.player.stream.playing.listen((v) {
+    _playingSub = _engine.playing.listen((v) {
       if (!mounted) return;
       setState(() => _playing = v);
       widget.onPlayingChanged?.call(v);
       if (v) _scheduleHideControls();
     });
-    _bufferingSub = _engine.player.stream.buffering.listen((v) {
+    _bufferingSub = _engine.buffering.listen((v) {
       if (!mounted) return;
       setState(() => _buffering = v);
     });
@@ -119,6 +118,8 @@ class LivePlayerViewState extends State<LivePlayerView> {
     try {
       await LivePlayerSuite.ensureInitialized();
       await _engine.open(source, play: widget.autoPlay);
+      if (!mounted) return;
+      setState(() => _buffering = false);
     } catch (e) {
       if (!mounted) return;
       final msg = e.toString();
@@ -150,7 +151,6 @@ class LivePlayerViewState extends State<LivePlayerView> {
 
   Future<void> switchSource(LiveSource source) => _open(source);
 
-  /// Play a **弹幕** over the video.
   void pushDanmaku(
     String text, {
     Color? color,
@@ -190,13 +190,9 @@ class LivePlayerViewState extends State<LivePlayerView> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Video(
-            controller: _engine.controller,
-            fit: widget.fit,
-            controls: NoVideoControls,
-          ),
+          // 西瓜播放器 WebView 表面
+          WebViewWidget(controller: _engine.webViewController),
 
-          // 弹幕层（套件核心能力）
           if (showDm)
             Positioned.fill(
               child: LiveMarqueeOverlay(
@@ -315,12 +311,12 @@ class _ProtocolBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = source.resolvedProtocol;
     final label = switch (p) {
-      LiveProtocol.flv => 'FLV',
+      LiveProtocol.flv => 'FLV·西瓜',
       LiveProtocol.hls => source.encryption == HlsEncryption.aes128
-          ? 'HLS·AES'
-          : 'HLS',
-      LiveProtocol.progressive => 'MP4',
-      LiveProtocol.auto => 'AUTO',
+          ? 'HLS·AES·西瓜'
+          : 'HLS·西瓜',
+      LiveProtocol.progressive => 'MP4·西瓜',
+      LiveProtocol.auto => '西瓜',
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

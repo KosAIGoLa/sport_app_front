@@ -1,4 +1,4 @@
-/// Playable live source: HTTP-FLV, HLS (m3u8), including AES-encrypted HLS.
+/// Playable live source for 西瓜播放器: HTTP-FLV, HLS (m3u8), progressive MP4.
 enum LiveProtocol {
   /// Auto-detect from URL extension / path.
   auto,

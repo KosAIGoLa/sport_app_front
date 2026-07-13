@@ -69,6 +69,17 @@ class LiveStream {
   final String? hlsUrl;
   final Map<String, String> playHeaders;
 
+  /// Safe primary thumbnail color (never throws on empty list).
+  static const Color fallbackColor0 = Color(0xFF1B5E20);
+  static const Color fallbackColor1 = Color(0xFF0D47A1);
+
+  Color get color0 =>
+      thumbnailColors.isNotEmpty ? thumbnailColors[0] : fallbackColor0;
+
+  Color get color1 => thumbnailColors.length > 1
+      ? thumbnailColors[1]
+      : (thumbnailColors.isNotEmpty ? thumbnailColors[0] : fallbackColor1);
+
   String get viewersLabel {
     if (viewers >= 10000) {
       final w = viewers / 10000;

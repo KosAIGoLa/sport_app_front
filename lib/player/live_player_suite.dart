@@ -1,4 +1,9 @@
-/// Live player suite: FLV + encrypted m3u8 (HLS AES) + **danmaku (弹幕)**.
+/// Live player suite: **西瓜播放器 (xgplayer)** + 弹幕.
+///
+/// - HTTP-FLV via `xgplayer-flv`
+/// - HLS / m3u8 via `xgplayer-hls`
+/// - Progressive MP4
+/// - Flutter danmaku overlay (`pushDanmaku`)
 ///
 /// ```dart
 /// await LivePlayerSuite.ensureInitialized();
@@ -9,9 +14,8 @@
 ///   headers: {'Authorization': 'Bearer <token>'},
 /// );
 ///
-/// // Danmaku on video
 /// final key = GlobalKey<LivePlayerViewState>();
-/// LivePlayerView(key: key, source: flv, enableDanmaku: true);
+/// LivePlayerView(key: key, source: hls, enableDanmaku: true);
 /// key.currentState?.pushDanmaku('冲冲冲', highlight: true);
 /// ```
 library;

@@ -55,10 +55,8 @@ class HistoryPage extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final record = list[index];
                     final s = record.stream;
-                    final c0 = s.thumbnailColors[0];
-                    final c1 = s.thumbnailColors.length > 1
-                        ? s.thumbnailColors[1]
-                        : s.thumbnailColors[0];
+                    final c0 = s.color0;
+                    final c1 = s.color1;
                     return Dismissible(
                       key: ValueKey('${s.id}_${record.watchedAt.millisecondsSinceEpoch}'),
                       direction: DismissDirection.endToStart,

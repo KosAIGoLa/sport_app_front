@@ -108,11 +108,21 @@ class _BannerCard extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: banner.colors,
+          colors: banner.colors.length >= 2
+              ? banner.colors
+              : [
+                  banner.colors.isNotEmpty
+                      ? banner.colors.first
+                      : AppColors.primaryPurple,
+                  AppColors.primaryDeep,
+                ],
         ),
         boxShadow: [
           BoxShadow(
-            color: banner.colors.first.withValues(alpha: 0.35),
+            color: (banner.colors.isNotEmpty
+                    ? banner.colors.first
+                    : AppColors.primaryPurple)
+                .withValues(alpha: 0.35),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),

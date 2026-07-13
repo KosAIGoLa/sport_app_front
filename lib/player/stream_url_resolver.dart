@@ -1,22 +1,22 @@
 import '../models/live_stream.dart';
 import 'live_source.dart';
 
-/// Maps app [LiveStream] cards to playable [LiveSource] URLs.
+/// Maps app [LiveStream] cards to playable [LiveSource] URLs for 西瓜播放器.
 ///
 /// Production: fill [LiveStream.hlsUrl] / [LiveStream.flvUrl] from your API.
 class StreamUrlResolver {
   StreamUrlResolver._();
 
-  /// Public demo HLS for offline-dev when no CDN URL is configured.
+  /// Public demo HLS when no CDN URL is configured.
   static const String demoHls =
       'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8';
 
   /// Build ordered playable sources (primary first).
   ///
   /// Order preference:
-  /// 1. Explicit encrypted/clear HLS from model
+  /// 1. Explicit HLS from model
   /// 2. Explicit FLV from model
-  /// 3. Demo HLS fallback (development only)
+  /// 3. Demo HLS fallback
   static List<LiveSource> resolve(LiveStream stream) {
     final title = stream.title;
     final headers = Map<String, String>.from(stream.playHeaders);
@@ -52,7 +52,6 @@ class StreamUrlResolver {
     }
 
     if (sources.isEmpty) {
-      // Development fallback so the room always has a playable surface.
       sources.add(
         LiveSource(
           url: demoHls,
@@ -62,14 +61,12 @@ class StreamUrlResolver {
           headers: headers,
         ),
       );
-      // Documented FLV entry (same demo if no flv) — replace with real FLV.
-      // When backend only gives FLV, set LiveStream.flvUrl.
     }
 
-    // Always expose a second "HLS AES template" slot when only demo is present,
-    // so QA can switch protocol UI; real AES URL comes from stream.hlsUrl.
+    // QA slot: AES-ready template when only demo is present.
     if (sources.length == 1 &&
-        (stream.hlsUrl == null || stream.hlsUrl!.isEmpty)) {
+        (stream.hlsUrl == null || stream.hlsUrl!.isEmpty) &&
+        (stream.flvUrl == null || stream.flvUrl!.isEmpty)) {
       sources.add(
         LiveSource(
           url: demoHls,
@@ -79,8 +76,6 @@ class StreamUrlResolver {
           isLive: stream.isLive,
           headers: {
             ...headers,
-            // Example for encrypted live CDN token:
-            // 'Authorization': 'Bearer <token>',
           },
         ),
       );

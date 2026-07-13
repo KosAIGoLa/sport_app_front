@@ -82,10 +82,8 @@ class _Thumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c0 = stream.thumbnailColors[0];
-    final c1 = stream.thumbnailColors.length > 1
-        ? stream.thumbnailColors[1]
-        : stream.thumbnailColors[0];
+    final c0 = stream.color0;
+    final c1 = stream.color1;
 
     return Stack(
       fit: StackFit.expand,

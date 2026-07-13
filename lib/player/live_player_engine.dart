@@ -1,39 +1,57 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:flutter/material.dart' show Colors;
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import 'live_source.dart';
 
-/// Thin engine around [media_kit] for FLV + HLS (incl. AES encrypted m3u8).
+/// Engine around ByteDance **西瓜播放器 (xgplayer)** hosted in a WebView.
 ///
 /// Capabilities:
-/// - HTTP-FLV live
-/// - HLS / m3u8 live & VOD
-/// - Standard AES-128 / SAMPLE-AES when declared in playlist (`#EXT-X-KEY`)
-/// - Custom HTTP headers (token, Referer, UA)
+/// - HTTP-FLV live / VOD (`xgplayer-flv`)
+/// - HLS / m3u8 live / VOD (`xgplayer-hls`, AES via playlist when supported)
+/// - Progressive MP4
+/// - Custom HTTP headers for FLV/HLS fetch
 class LivePlayerEngine {
-  LivePlayerEngine({
-    PlayerConfiguration? configuration,
-  }) : player = Player(
-          configuration: configuration ??
-              const PlayerConfiguration(
-                // Prefer low latency for live; engine still buffers as needed.
-                bufferSize: 32 * 1024 * 1024,
-                logLevel: kDebugMode ? MPVLogLevel.warn : MPVLogLevel.error,
-              ),
-        ) {
-    controller = VideoController(
-      player,
-      configuration: const VideoControllerConfiguration(
-        enableHardwareAcceleration: true,
-      ),
-    );
+  LivePlayerEngine() {
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.black)
+      ..addJavaScriptChannel(
+        'XgBridge',
+        onMessageReceived: _onBridgeMessage,
+      )
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onWebResourceError: (err) {
+            if (_disposed) return;
+            // Ignore subresource noise; surface only main-frame issues.
+            if (err.isForMainFrame ?? false) {
+              _errorController.add(err.description);
+              _emitPlaying(false);
+              _emitBuffering(false);
+            }
+          },
+        ),
+      );
+    _configurePlatform();
   }
 
-  final Player player;
-  late final VideoController controller;
+  void _configurePlatform() {
+    final platform = _controller.platform;
+    if (platform is AndroidWebViewController) {
+      platform.setMediaPlaybackRequiresUserGesture(false);
+    } else if (platform is WebKitWebViewController) {
+      platform.setAllowsBackForwardNavigationGestures(false);
+    }
+  }
+
+  late final WebViewController _controller;
+  WebViewController get webViewController => _controller;
 
   LiveSource? _source;
   LiveSource? get source => _source;
@@ -41,9 +59,94 @@ class LivePlayerEngine {
   final _errorController = StreamController<String?>.broadcast();
   Stream<String?> get errors => _errorController.stream;
 
-  StreamSubscription<String>? _errorSub;
+  final _playingController = StreamController<bool>.broadcast();
+  Stream<bool> get playing => _playingController.stream;
 
+  final _bufferingController = StreamController<bool>.broadcast();
+  Stream<bool> get buffering => _bufferingController.stream;
+
+  final _readyCompleter = Completer<void>();
+  bool _hostLoaded = false;
   bool _disposed = false;
+  bool _lastPlaying = false;
+  bool _lastBuffering = true;
+  double _volume = 1;
+  bool _muted = false;
+
+  /// Load xgplayer host page (once). Safe to call multiple times.
+  Future<void> ensureHost() async {
+    if (_disposed) return;
+    if (_hostLoaded) {
+      await _readyCompleter.future;
+      return;
+    }
+    _hostLoaded = true;
+    await _controller.loadFlutterAsset('assets/player/xg_host.html');
+    await _readyCompleter.future.timeout(
+      const Duration(seconds: 20),
+      onTimeout: () {
+        throw TimeoutException('西瓜播放器宿主页加载超时');
+      },
+    );
+  }
+
+  void _onBridgeMessage(JavaScriptMessage message) {
+    if (_disposed) return;
+    try {
+      final map = jsonDecode(message.message) as Map<String, dynamic>;
+      final type = map['type'] as String? ?? '';
+      switch (type) {
+        case 'ready':
+          if (!_readyCompleter.isCompleted) _readyCompleter.complete();
+        case 'playing':
+          _emitPlaying(map['playing'] == true);
+        case 'buffering':
+          _emitBuffering(map['buffering'] == true);
+        case 'error':
+          final msg = map['message'];
+          if (msg == null || (msg is String && msg.isEmpty)) {
+            _errorController.add(null);
+          } else {
+            _errorController.add(msg.toString());
+            _emitPlaying(false);
+            _emitBuffering(false);
+          }
+        case 'opened':
+          _errorController.add(null);
+        default:
+          break;
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('XgBridge parse error: $e / ${message.message}');
+      }
+    }
+  }
+
+  void _emitPlaying(bool v) {
+    if (_lastPlaying == v) return;
+    _lastPlaying = v;
+    if (!_playingController.isClosed) _playingController.add(v);
+  }
+
+  void _emitBuffering(bool v) {
+    if (_lastBuffering == v) return;
+    _lastBuffering = v;
+    if (!_bufferingController.isClosed) _bufferingController.add(v);
+  }
+
+  String _protocolLabel(LiveSource source) {
+    switch (source.resolvedProtocol) {
+      case LiveProtocol.flv:
+        return 'flv';
+      case LiveProtocol.hls:
+        return 'hls';
+      case LiveProtocol.progressive:
+        return 'progressive';
+      case LiveProtocol.auto:
+        return 'auto';
+    }
+  }
 
   /// Open and play a [LiveSource].
   Future<void> open(
@@ -53,47 +156,65 @@ class LivePlayerEngine {
     if (_disposed) return;
     _source = source;
     _errorController.add(null);
+    _emitBuffering(true);
 
-    await _errorSub?.cancel();
-    _errorSub = player.stream.error.listen((e) {
-      if (e.isNotEmpty) {
-        _errorController.add(e);
-      }
-    });
+    await ensureHost();
+    if (_disposed) return;
 
-    // media_kit / libmpv handles FLV + HLS; headers help auth / anti-leech.
-    final media = Media(
-      source.url,
-      httpHeaders: {
-        'User-Agent':
-            'SportLivePlayer/1.0 (Flutter; media_kit; FLV+HLS)',
-        ...source.headers,
-      },
-    );
+    final payload = <String, dynamic>{
+      'url': source.url,
+      'isLive': source.isLive,
+      'autoplay': play,
+      'protocol': _protocolLabel(source),
+      'headers': source.headers,
+      'volume': _muted ? 0.0 : _volume,
+    };
 
-    // Live-ish: avoid huge cache; keep reconnect friendly.
-    if (source.isLive) {
-      try {
-        await player.setPlaylistMode(PlaylistMode.none);
-      } catch (_) {}
+    final js =
+        'window.XgApi && window.XgApi.open(${jsonEncode(payload)});';
+    await _controller.runJavaScript(js);
+
+    if (_muted) {
+      await _controller.runJavaScript(
+        'window.XgApi && window.XgApi.setMuted(true);',
+      );
     }
-
-    await player.open(media, play: play);
   }
 
-  Future<void> play() => player.play();
-  Future<void> pause() => player.pause();
-  Future<void> playOrPause() => player.playOrPause();
+  Future<void> play() async {
+    await _controller.runJavaScript('window.XgApi && window.XgApi.play();');
+  }
 
-  Future<void> setVolume(double volume) => player.setVolume(volume.clamp(0, 100));
+  Future<void> pause() async {
+    await _controller.runJavaScript('window.XgApi && window.XgApi.pause();');
+  }
+
+  Future<void> playOrPause() async {
+    await _controller.runJavaScript(
+      'window.XgApi && window.XgApi.playOrPause();',
+    );
+  }
+
+  /// Volume 0–100.
+  Future<void> setVolume(double volume) async {
+    _volume = (volume.clamp(0, 100) / 100).toDouble();
+    if (_muted) return;
+    await _controller.runJavaScript(
+      'window.XgApi && window.XgApi.setVolume($_volume);',
+    );
+  }
 
   Future<void> setMuted(bool muted) async {
-    await player.setVolume(muted ? 0 : 100);
+    _muted = muted;
+    await _controller.runJavaScript(
+      'window.XgApi && window.XgApi.setMuted(${muted ? 'true' : 'false'});',
+    );
   }
 
-  Future<void> stop() => player.stop();
+  Future<void> stop() async {
+    await pause();
+  }
 
-  /// Switch quality / CDN by opening another URL while keeping headers/options.
   Future<void> switchUrl(
     String url, {
     Map<String, String>? headers,
@@ -114,23 +235,30 @@ class LivePlayerEngine {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
-    await _errorSub?.cancel();
+    try {
+      await _controller.runJavaScript(
+        'window.XgApi && window.XgApi.destroy && window.XgApi.destroy();',
+      );
+    } catch (_) {}
+    if (!_readyCompleter.isCompleted) {
+      _readyCompleter.complete();
+    }
     await _errorController.close();
-    await player.dispose();
+    await _playingController.close();
+    await _bufferingController.close();
   }
 }
 
-/// Global one-time init for media_kit native libs.
+/// Global one-time init for the player suite.
 class LivePlayerSuite {
   static bool _ready = false;
 
   static Future<void> ensureInitialized() async {
     if (_ready) return;
-    MediaKit.ensureInitialized();
+    // WebView + xgplayer host load on first open.
     _ready = true;
   }
 
-  /// Build a source from raw URL with auto protocol detection.
   static LiveSource sourceFromUrl(
     String url, {
     Map<String, String> headers = const {},
