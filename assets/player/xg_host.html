@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/xgplayer@3.0.20/dist/index.min.css"
+  />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+    #mse {
+      width: 100% !important;
+      height: 100% !important;
+    }
+    /* Soften chrome — Flutter owns danmaku / custom HUD */
+    .xgplayer-controls {
+      opacity: 0.55;
+    }
+    .xgplayer.xgplayer-inactive .xgplayer-controls {
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="mse"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xgplayer@3.0.20/dist/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xgplayer-flv@3.0.20/dist/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xgplayer-hls@3.0.20/dist/index.min.js"></script>
+  <script>
+    (function () {
+      var player = null;
+      var ready = false;
+
+      function post(type, payload) {
+        try {
+          var msg = Object.assign({ type: type }, payload || {});
+          if (window.XgBridge && typeof XgBridge.postMessage === 'function') {
+            XgBridge.postMessage(JSON.stringify(msg));
+          }
+        } catch (e) {
+          // ignore bridge failures
+        }
+      }
+
+      function detectKind(url, protocol) {
+        var u = (url || '').toLowerCase();
+        var p = (protocol || 'auto').toLowerCase();
+        if (p === 'flv') return 'flv';
+        if (p === 'hls') return 'hls';
+        if (u.indexOf('.m3u8') >= 0 || u.indexOf('format=m3u8') >= 0 || u.indexOf('/hls') >= 0) {
+          return 'hls';
+        }
+        if (u.indexOf('.flv') >= 0 || u.indexOf('format=flv') >= 0 || u.indexOf('/flv') >= 0) {
+          return 'flv';
+        }
+        return 'mp4';
+      }
+
+      function destroy() {
+        if (!player) return;
+        try {
+          player.destroy();
+        } catch (e) {}
+        player = null;
+      }
+
+      function bindEvents() {
+        if (!player) return;
+        player.on('play', function () {
+          post('playing', { playing: true });
+        });
+        player.on('playing', function () {
+          post('playing', { playing: true });
+          post('buffering', { buffering: false });
+        });
+        player.on('pause', function () {
+          post('playing', { playing: false });
+        });
+        player.on('ended', function () {
+          post('playing', { playing: false });
+        });
+        player.on('waiting', function () {
+          post('buffering', { buffering: true });
+        });
+        player.on('canplay', function () {
+          post('buffering', { buffering: false });
+        });
+        player.on('error', function (err) {
+          var message = '播放错误';
+          try {
+            if (err && err.message) message = String(err.message);
+            else if (typeof err === 'string') message = err;
+            else if (err) message = JSON.stringify(err);
+          } catch (e) {}
+          post('error', { message: message });
+          post('playing', { playing: false });
+          post('buffering', { buffering: false });
+        });
+      }
+
+      /**
+       * @param {object} opts
+       * @param {string} opts.url
+       * @param {boolean} [opts.isLive]
+       * @param {boolean} [opts.autoplay]
+       * @param {string} [opts.protocol] auto|flv|hls|progressive
+       * @param {object} [opts.headers]
+       * @param {number} [opts.volume] 0..1
+       */
+      function open(opts) {
+        opts = opts || {};
+        var url = opts.url || '';
+        if (!url) {
+          post('error', { message: '空播放地址' });
+          return;
+        }
+        if (typeof Player === 'undefined') {
+          post('error', { message: '西瓜播放器脚本未加载' });
+          return;
+        }
+
+        destroy();
+        post('buffering', { buffering: true });
+        post('error', { message: null });
+
+        var kind = detectKind(url, opts.protocol);
+        var headers = opts.headers || {};
+        var plugins = [];
+        var config = {
+          id: 'mse',
+          url: url,
+          isLive: !!opts.isLive,
+          autoplay: opts.autoplay !== false,
+          playsinline: true,
+          fluid: false,
+          width: '100%',
+          height: '100%',
+          lang: 'zh-cn',
+          volume: typeof opts.volume === 'number' ? opts.volume : 1,
+          // Keep a thin control bar; Flutter layers danmaku/HUD on top.
+          ignores: ['cssfullscreen', 'playbackrate', 'download', 'pip', 'screenshot'],
+        };
+
+        if (kind === 'flv' && typeof FlvPlayer !== 'undefined') {
+          plugins.push(FlvPlayer);
+          config.plugins = plugins;
+          config.flv = {
+            loadTimeout: 10000,
+            retryCount: 3,
+            retryDelay: 1000,
+            fetchOptions: { headers: headers, mode: 'cors', credentials: 'omit' },
+          };
+        } else if (kind === 'hls' && typeof HlsPlayer !== 'undefined') {
+          plugins.push(HlsPlayer);
+          config.plugins = plugins;
+          config.hls = {
+            retryCount: 3,
+            retryDelay: 1000,
+            fetchOptions: { headers: headers, mode: 'cors', credentials: 'omit' },
+          };
+        } else {
+          // progressive / native
+          if (Object.keys(headers).length) {
+            // video tag cannot set custom headers; still attempt play
+          }
+          config.plugins = plugins;
+        }
+
+        try {
+          player = new Player(config);
+          bindEvents();
+          post('opened', { url: url, kind: kind });
+        } catch (e) {
+          post('error', { message: String((e && e.message) || e || '创建失败') });
+          post('buffering', { buffering: false });
+        }
+      }
+
+      function play() {
+        if (player && player.play) player.play();
+      }
+
+      function pause() {
+        if (player && player.pause) player.pause();
+      }
+
+      function playOrPause() {
+        if (!player) return;
+        if (player.paused) play();
+        else pause();
+      }
+
+      function setVolume(v) {
+        if (!player) return;
+        var n = Math.max(0, Math.min(1, Number(v) || 0));
+        try {
+          player.volume = n;
+        } catch (e) {}
+      }
+
+      function setMuted(muted) {
+        if (!player) return;
+        try {
+          player.muted = !!muted;
+        } catch (e) {
+          setVolume(muted ? 0 : 1);
+        }
+      }
+
+      window.XgApi = {
+        open: open,
+        play: play,
+        pause: pause,
+        playOrPause: playOrPause,
+        setVolume: setVolume,
+        setMuted: setMuted,
+        destroy: destroy,
+        isReady: function () {
+          return ready;
+        },
+      };
+
+      ready = true;
+      post('ready', {});
+    })();
+  </script>
+</body>
+</html>
