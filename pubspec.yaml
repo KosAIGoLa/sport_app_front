@@ -39,6 +39,12 @@ dependencies:
   webview_flutter_android: ^4.10.0
   webview_flutter_wkwebview: ^3.23.0
 
+  # WebSocket client for live match updates.
+  web_socket_channel: ^3.0.1
+
+  # HTTP client for REST API integration.
+  http: ^1.2.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

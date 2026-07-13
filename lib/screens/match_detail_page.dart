@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import '../core/app_config.dart';
 import '../core/app_strings.dart';
 import '../data/mock_data.dart';
 import '../data/user_store.dart';
 import '../models/live_stream.dart';
+import '../models/match_live_update.dart';
+import '../services/websocket/match_live_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/live_stream_card.dart';
 import '../widgets/profile_scaffold.dart';
@@ -21,6 +24,11 @@ class MatchDetailPage extends StatefulWidget {
 class _MatchDetailPageState extends State<MatchDetailPage> {
   final _tab = ValueNotifier<int>(0); // 0 赛况 1 直播 2 阵容
   final _subTab = ValueNotifier<int>(0); // 0 事件直播 1 积分榜 2 前瞻分析
+  final _liveHomeScore = ValueNotifier<int>(0);
+  final _liveAwayScore = ValueNotifier<int>(0);
+  final _liveTime = ValueNotifier<String>('');
+  final _livePeriod = ValueNotifier<String>('');
+  late final MatchLiveService _liveService;
   late final List<(String, String)> _stats;
   late final List<_MatchEvent> _events;
   late final String _periodLabel;
@@ -28,6 +36,7 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
   late final String _secondHalf;
   late final List<LiveStream> _liveHosts;
   late final List<LiveStream> _liveOthers;
+  final List<_MatchEvent> _liveEvents = [];
 
   @override
   void initState() {
@@ -37,17 +46,52 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
     _periodLabel = _computePeriodLabel(widget.match);
     _firstHalf = _computeFirstHalf(widget.match);
     _secondHalf = _computeSecondHalf(widget.match);
+    _liveHomeScore.value = widget.match.homeScore;
+    _liveAwayScore.value = widget.match.awayScore;
+    _liveTime.value = widget.match.time;
+    _livePeriod.value = _periodLabel;
 
     final sorted = List.of(MockData.streams)
       ..sort((a, b) => b.viewers.compareTo(a.viewers));
     _liveHosts = sorted.take(2).toList();
     _liveOthers = sorted.skip(2).take(8).toList();
+
+    _liveService = MatchLiveService(
+      matchId: widget.match.id,
+      baseUrl: AppConfig.wsBaseUrl,
+    );
+    _liveService.scoreUpdates.listen(_onScoreUpdate);
+    _liveService.events.listen(_onEvent);
+    _liveService.connect();
+  }
+
+  void _onScoreUpdate(MatchScoreUpdate score) {
+    _liveHomeScore.value = score.homeScore;
+    _liveAwayScore.value = score.awayScore;
+    _liveTime.value = score.matchTime;
+    _livePeriod.value = score.period;
+  }
+
+  void _onEvent(MatchLiveEvent event) {
+    _liveEvents.add(
+      _MatchEvent(
+        text: '${event.time}\' ${event.text}',
+        icon: event.icon,
+        color: event.color,
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     _tab.dispose();
     _subTab.dispose();
+    _liveHomeScore.dispose();
+    _liveAwayScore.dispose();
+    _liveTime.dispose();
+    _livePeriod.dispose();
+    _liveService.dispose();
     super.dispose();
   }
 
@@ -218,11 +262,14 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            m.time,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.85),
-                              fontSize: 13,
+                          ValueListenableBuilder<String>(
+                            valueListenable: _liveTime,
+                            builder: (context, time, _) => Text(
+                              time,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ],
@@ -262,34 +309,43 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
                     ),
                     Column(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.25),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Text(
-                            _periodLabel,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                        ValueListenableBuilder<String>(
+                          valueListenable: _livePeriod,
+                          builder: (context, period, _) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.25),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Text(
+                              period,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          m.status == ScheduleMatchStatus.upcoming
-                              ? 'VS'
-                              : '${m.homeScore}  -  ${m.awayScore}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 32,
-                            fontWeight: FontWeight.w800,
-                            height: 1.1,
+                        AnimatedBuilder(
+                          animation: Listenable.merge([
+                            _liveHomeScore,
+                            _liveAwayScore,
+                          ]),
+                          builder: (context, _) => Text(
+                            m.status == ScheduleMatchStatus.upcoming
+                                ? 'VS'
+                                : '${_liveHomeScore.value}  -  ${_liveAwayScore.value}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                            ),
                           ),
                         ),
                       ],
@@ -534,8 +590,8 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
             ),
           ),
           const SizedBox(height: 12),
-          // Timeline
-          for (final e in events) _EventTile(event: e),
+          // Timeline (static + live)
+          for (final e in [...events, ..._liveEvents]) _EventTile(event: e),
         ] else if (subTab == 1) ...[
           _StandingsCard(home: m.home, away: m.away),
         ] else ...[
