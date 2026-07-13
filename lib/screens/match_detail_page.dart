@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../data/mock_data.dart';
 import '../data/user_store.dart';
 import '../models/live_stream.dart';
@@ -18,25 +19,56 @@ class MatchDetailPage extends StatefulWidget {
 }
 
 class _MatchDetailPageState extends State<MatchDetailPage> {
-  int _tab = 0; // 0 赛况 1 直播 2 阵容
-  int _subTab = 0; // 0 事件直播 1 积分榜 2 前瞻分析
+  final _tab = ValueNotifier<int>(0); // 0 赛况 1 直播 2 阵容
+  final _subTab = ValueNotifier<int>(0); // 0 事件直播 1 积分榜 2 前瞻分析
+  late final List<(String, String)> _stats;
+  late final List<_MatchEvent> _events;
+  late final String _periodLabel;
+  late final String _firstHalf;
+  late final String _secondHalf;
+  late final List<LiveStream> _liveHosts;
+  late final List<LiveStream> _liveOthers;
+
+  @override
+  void initState() {
+    super.initState();
+    _stats = _statsFor(widget.match);
+    _events = _eventsFor(widget.match);
+    _periodLabel = _computePeriodLabel(widget.match);
+    _firstHalf = _computeFirstHalf(widget.match);
+    _secondHalf = _computeSecondHalf(widget.match);
+
+    final sorted = List.of(MockData.streams)
+      ..sort((a, b) => b.viewers.compareTo(a.viewers));
+    _liveHosts = sorted.take(2).toList();
+    _liveOthers = sorted.skip(2).take(8).toList();
+  }
+
+  @override
+  void dispose() {
+    _tab.dispose();
+    _subTab.dispose();
+    super.dispose();
+  }
 
   ScheduleMatch get m => widget.match;
 
-  String get _periodLabel {
+  static String _computePeriodLabel(ScheduleMatch m) {
     switch (m.status) {
       case ScheduleMatchStatus.upcoming:
-        return '待定';
+        return AppStrings.pending;
       case ScheduleMatchStatus.finished:
-        return '完场';
+        return AppStrings.finished;
       case ScheduleMatchStatus.live:
       case ScheduleMatchStatus.inProgress:
-        return m.time.compareTo('01:30') >= 0 ? '下半场' : '上半场';
+        return m.time.compareTo('01:30') >= 0
+            ? AppStrings.secondHalf
+            : AppStrings.firstHalf;
     }
   }
 
   // Mock half scores
-  String get _firstHalf {
+  static String _computeFirstHalf(ScheduleMatch m) {
     if (m.status == ScheduleMatchStatus.upcoming) return '-';
     // derive from total for demo
     final h = (m.homeScore / 2).floor();
@@ -45,7 +77,7 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
     return '$h-$a';
   }
 
-  String get _secondHalf {
+  static String _computeSecondHalf(ScheduleMatch m) {
     if (m.status == ScheduleMatchStatus.upcoming) return '-';
     if (m.homeScore == 0 && m.awayScore == 0) return '-';
     final h = m.homeScore - (m.homeScore / 2).floor();
@@ -61,9 +93,25 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
       backgroundColor: AppColors.bgGrey,
       body: Column(
         children: [
-          _buildHeader(top),
+          RepaintBoundary(child: _buildHeader(top)),
           _buildTabs(),
-          Expanded(child: _buildTabBody()),
+          Expanded(
+            child: ValueListenableBuilder<int>(
+              valueListenable: _tab,
+              builder: (context, tab, _) => IndexedStack(
+                index: tab,
+                children: [
+                  ValueListenableBuilder<int>(
+                    valueListenable: _subTab,
+                    builder: (context, subTab, _) =>
+                        RepaintBoundary(child: _buildSituation(subTab)),
+                  ),
+                  RepaintBoundary(child: _buildLives()),
+                  RepaintBoundary(child: _buildLineup()),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
@@ -79,19 +127,19 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.link),
-                    title: const Text('复制链接'),
+                    title: const Text(AppStrings.copyLink),
                     onTap: () {
                       Navigator.pop(ctx);
-                      showAppSnack(context, '赛事链接已复制');
+                      showAppSnack(context, AppStrings.matchLinkCopied);
                       userStore.onLiveShared();
                     },
                   ),
                   ListTile(
                     leading: const Icon(Icons.share),
-                    title: const Text('分享给好友'),
+                    title: const Text(AppStrings.shareToFriend),
                     onTap: () {
                       Navigator.pop(ctx);
-                      showAppSnack(context, '已分享（演示）');
+                      showAppSnack(context, AppStrings.matchShared);
                       userStore.onLiveShared();
                     },
                   ),
@@ -114,20 +162,13 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF1B5E20),
-            Color(0xFF2E7D32),
-            Color(0xFF43A047),
-            Color(0xFF66BB6A),
-          ],
+          colors: [Color(0xFF1B5E20), Color(0xFF2E7D32), Color(0xFF66BB6A)],
         ),
       ),
       child: Stack(
         children: [
           // Field decoration
-          Positioned.fill(
-            child: CustomPaint(painter: _GoalFieldPainter()),
-          ),
+          Positioned.fill(child: CustomPaint(painter: _GoalFieldPainter())),
           Column(
             children: [
               // Nav row
@@ -192,7 +233,9 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
                         final reserved = userStore.toggleMatchReserve(m.id);
                         showAppSnack(
                           context,
-                          reserved ? '已加入赛程提醒' : '已取消提醒',
+                          reserved
+                              ? AppStrings.reminderAdded
+                              : AppStrings.reminderCancelled,
                         );
                       },
                       icon: ListenableBuilder(
@@ -214,7 +257,9 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                 child: Row(
                   children: [
-                    Expanded(child: _TeamBlock(name: m.home, color: m.homeColor)),
+                    Expanded(
+                      child: _TeamBlock(name: m.home, color: m.homeColor),
+                    ),
                     Column(
                       children: [
                         Container(
@@ -249,7 +294,9 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
                         ),
                       ],
                     ),
-                    Expanded(child: _TeamBlock(name: m.away, color: m.awayColor)),
+                    Expanded(
+                      child: _TeamBlock(name: m.away, color: m.awayColor),
+                    ),
                   ],
                 ),
               ),
@@ -261,7 +308,11 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
   }
 
   Widget _buildTabs() {
-    const labels = ['赛况', '直播', '阵容'];
+    const labels = [
+      AppStrings.matchSituation,
+      AppStrings.matchLive,
+      AppStrings.matchLineup,
+    ];
     return Container(
       color: Colors.white,
       child: Row(
@@ -269,31 +320,35 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
           for (var i = 0; i < labels.length; i++)
             Expanded(
               child: GestureDetector(
-                onTap: () => setState(() => _tab = i),
+                onTap: () => _tab.value = i,
                 behavior: HitTestBehavior.opaque,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        labels[i],
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight:
-                              _tab == i ? FontWeight.w700 : FontWeight.w400,
-                          color: _tab == i
-                              ? AppColors.hotPink
-                              : AppColors.textSecondary,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _tab,
+                  builder: (context, tab, _) => Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          labels[i],
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: tab == i
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                            color: tab == i
+                                ? AppColors.hotPink
+                                : AppColors.textSecondary,
+                          ),
                         ),
                       ),
-                    ),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      height: 2.5,
-                      width: _tab == i ? 28 : 0,
-                      color: AppColors.hotPink,
-                    ),
-                  ],
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        height: 2.5,
+                        width: tab == i ? 28 : 0,
+                        color: AppColors.hotPink,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -302,23 +357,10 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
     );
   }
 
-  Widget _buildTabBody() {
-    switch (_tab) {
-      case 0:
-        return _buildSituation();
-      case 1:
-        return _buildLives();
-      case 2:
-        return _buildLineup();
-      default:
-        return _buildSituation();
-    }
-  }
-
   // ─── img10 赛况 ─────────────────────────────────────────────
-  Widget _buildSituation() {
-    final stats = _statsFor(m);
-    final events = _eventsFor(m);
+  Widget _buildSituation(int subTab) {
+    final stats = _stats;
+    final events = _events;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
@@ -327,11 +369,17 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
         Row(
           children: [
             Expanded(
-              child: _HalfScoreCard(label: '上半场', score: _firstHalf),
+              child: _HalfScoreCard(
+                label: AppStrings.firstHalf,
+                score: _firstHalf,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _HalfScoreCard(label: '下半场', score: _secondHalf),
+              child: _HalfScoreCard(
+                label: AppStrings.secondHalf,
+                score: _secondHalf,
+              ),
             ),
           ],
         ),
@@ -343,55 +391,54 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: const Color(0xFFEEEEEE)),
           ),
-          child: Column(
-            children: [
-              for (var row = 0; row < (stats.length / 4).ceil(); row++)
-                IntrinsicHeight(
-                  child: Row(
-                    children: [
-                      for (var col = 0; col < 4; col++)
-                        if (row * 4 + col < stats.length)
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  right: col < 3
-                                      ? const BorderSide(color: Color(0xFFEEEEEE))
-                                      : BorderSide.none,
-                                  bottom: row < (stats.length / 4).ceil() - 1
-                                      ? const BorderSide(color: Color(0xFFEEEEEE))
-                                      : BorderSide.none,
-                                ),
-                              ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    stats[row * 4 + col].$1,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    stats[row * 4 + col].$2,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.hotPink,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        else
-                          const Expanded(child: SizedBox()),
-                    ],
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: stats.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              childAspectRatio: 1.35,
+            ),
+            itemBuilder: (context, index) {
+              final stat = stats[index];
+              final col = index % 4;
+              final row = index ~/ 4;
+              final isLastRow = row == (stats.length / 4).ceil() - 1;
+              return Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  border: Border(
+                    right: col < 3
+                        ? const BorderSide(color: Color(0xFFEEEEEE))
+                        : BorderSide.none,
+                    bottom: isLastRow
+                        ? BorderSide.none
+                        : const BorderSide(color: Color(0xFFEEEEEE)),
                   ),
                 ),
-            ],
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      stat.$1,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      stat.$2,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.hotPink,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ),
         const SizedBox(height: 14),
@@ -408,12 +455,12 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (final e in [
-                  (0, '事件直播'),
-                  (1, '积分榜'),
-                  (2, '前瞻分析'),
+                  (0, AppStrings.eventLive),
+                  (1, AppStrings.pointsTable),
+                  (2, AppStrings.matchPreview),
                 ])
                   GestureDetector(
-                    onTap: () => setState(() => _subTab = e.$1),
+                    onTap: () => _subTab.value = e.$1,
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       padding: const EdgeInsets.symmetric(
@@ -421,7 +468,7 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: _subTab == e.$1
+                        color: subTab == e.$1
                             ? AppColors.hotPink
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(18),
@@ -431,7 +478,7 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: _subTab == e.$1
+                          color: subTab == e.$1
                               ? Colors.white
                               : AppColors.textSecondary,
                         ),
@@ -443,10 +490,10 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
           ),
         ),
         const SizedBox(height: 14),
-        if (_subTab == 0) ...[
+        if (subTab == 0) ...[
           const Center(
             child: Text(
-              '暂无比赛场地信息',
+              AppStrings.noVenueInfo,
               style: TextStyle(color: AppColors.tabInactive, fontSize: 13),
             ),
           ),
@@ -462,30 +509,34 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
               spacing: 10,
               runSpacing: 6,
               children: [
-                _Legend(Icons.sports_soccer, '进球', Colors.black87),
-                _Legend(Icons.sports_soccer, '点球', Colors.green),
-                _Legend(Icons.swap_horiz, '换人', Colors.blue),
-                _Legend(Icons.square, '红牌', Colors.red),
-                _Legend(Icons.square, '黄牌', Color(0xFFFFB300)),
-                _Legend(Icons.flag, '角球', Colors.green),
-                _Legend(Icons.square, '两黄罚下', Color(0xFFFF9800)),
-                _Legend(Icons.add_circle, '受伤', Colors.red),
-                _Legend(Icons.sports, '开球', Colors.grey),
-                _Legend(Icons.sports_soccer, '乌龙球', Colors.brown),
+                _Legend(Icons.sports_soccer, AppStrings.goal, Colors.black87),
+                _Legend(Icons.sports_soccer, AppStrings.penalty, Colors.green),
+                _Legend(Icons.swap_horiz, AppStrings.substitution, Colors.blue),
+                _Legend(Icons.square, AppStrings.redCard, Colors.red),
+                _Legend(Icons.square, AppStrings.yellowCard, Color(0xFFFFB300)),
+                _Legend(Icons.flag, AppStrings.cornerKick, Colors.green),
+                _Legend(
+                  Icons.square,
+                  AppStrings.secondYellow,
+                  Color(0xFFFF9800),
+                ),
+                _Legend(Icons.add_circle, AppStrings.injured, Colors.red),
+                _Legend(Icons.sports, AppStrings.kickoff, Colors.grey),
+                _Legend(Icons.sports_soccer, AppStrings.ownGoal, Colors.brown),
               ],
             ),
           ),
           const SizedBox(height: 14),
           const Center(
             child: Text(
-              '随着主裁判一声哨响，上半场比赛开始',
+              AppStrings.matchStart,
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
           ),
           const SizedBox(height: 12),
           // Timeline
           for (final e in events) _EventTile(event: e),
-        ] else if (_subTab == 1) ...[
+        ] else if (subTab == 1) ...[
           _StandingsCard(home: m.home, away: m.away),
         ] else ...[
           _PreviewCard(match: m),
@@ -496,24 +547,22 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
 
   // ─── img11 直播 ─────────────────────────────────────────────
   Widget _buildLives() {
-    final related = MockData.streams.take(8).toList();
-    // Prefer football for football matches
-    final more = List.of(MockData.streams)
-      ..sort((a, b) => b.viewers.compareTo(a.viewers));
-
-    final hosts = more.take(2).toList();
-    final others = more.skip(2).take(8).toList();
+    final hosts = _liveHosts;
+    final others = _liveOthers;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 88),
       children: [
         const Text(
-          '本场主播',
+          AppStrings.hosts,
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
         if (hosts.isEmpty)
-          const Text('暂无本场主播', style: TextStyle(color: AppColors.textSecondary))
+          const Text(
+            AppStrings.noHosts,
+            style: TextStyle(color: AppColors.textSecondary),
+          )
         else
           SizedBox(
             height: 200,
@@ -525,24 +574,21 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
                 final s = hosts[i];
                 return SizedBox(
                   width: 160,
-                  child: LiveStreamCard(
-                    stream: s,
-                    onTap: () => _openLive(s),
-                  ),
+                  child: LiveStreamCard(stream: s, onTap: () => _openLive(s)),
                 );
               },
             ),
           ),
         const SizedBox(height: 16),
         const Text(
-          '更多直播',
+          AppStrings.moreLive,
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: (others.isEmpty ? related : others).length,
+          itemCount: others.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             mainAxisSpacing: 10,
@@ -550,12 +596,8 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
             childAspectRatio: 0.78,
           ),
           itemBuilder: (context, index) {
-            final list = others.isEmpty ? related : others;
-            final s = list[index];
-            return LiveStreamCard(
-              stream: s,
-              onTap: () => _openLive(s),
-            );
+            final s = others[index];
+            return LiveStreamCard(stream: s, onTap: () => _openLive(s));
           },
         ),
       ],
@@ -563,9 +605,9 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
   }
 
   void _openLive(LiveStream stream) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => LiveDetailPage(stream: stream)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => LiveDetailPage(stream: stream)));
   }
 
   // ─── img12 阵容 ─────────────────────────────────────────────
@@ -578,58 +620,160 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
       children: [
         AspectRatio(
           aspectRatio: 0.72,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFF66BB6A),
-                  Color(0xFF43A047),
-                  Color(0xFF2E7D32),
-                ],
+          child: RepaintBoundary(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF66BB6A),
+                    Color(0xFF43A047),
+                    Color(0xFF2E7D32),
+                  ],
+                ),
               ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              children: [
-                Positioned.fill(child: CustomPaint(painter: _PitchPainter())),
-                if (showPlayers) ...[
-                  // Away formation top
-                  _PlayerDot(top: 0.08, left: 0.5, name: '门将', home: false),
-                  _PlayerDot(top: 0.18, left: 0.2, name: '后卫', home: false),
-                  _PlayerDot(top: 0.18, left: 0.4, name: '后卫', home: false),
-                  _PlayerDot(top: 0.18, left: 0.6, name: '后卫', home: false),
-                  _PlayerDot(top: 0.18, left: 0.8, name: '后卫', home: false),
-                  _PlayerDot(top: 0.30, left: 0.3, name: '中场', home: false),
-                  _PlayerDot(top: 0.30, left: 0.5, name: '中场', home: false),
-                  _PlayerDot(top: 0.30, left: 0.7, name: '中场', home: false),
-                  _PlayerDot(top: 0.40, left: 0.35, name: '前锋', home: false),
-                  _PlayerDot(top: 0.40, left: 0.65, name: '前锋', home: false),
-                  // Home formation bottom
-                  _PlayerDot(top: 0.58, left: 0.35, name: '前锋', home: true),
-                  _PlayerDot(top: 0.58, left: 0.65, name: '前锋', home: true),
-                  _PlayerDot(top: 0.68, left: 0.3, name: '中场', home: true),
-                  _PlayerDot(top: 0.68, left: 0.5, name: '中场', home: true),
-                  _PlayerDot(top: 0.68, left: 0.7, name: '中场', home: true),
-                  _PlayerDot(top: 0.80, left: 0.2, name: '后卫', home: true),
-                  _PlayerDot(top: 0.80, left: 0.4, name: '后卫', home: true),
-                  _PlayerDot(top: 0.80, left: 0.6, name: '后卫', home: true),
-                  _PlayerDot(top: 0.80, left: 0.8, name: '后卫', home: true),
-                  _PlayerDot(top: 0.90, left: 0.5, name: '门将', home: true),
-                ] else
-                  const Center(
-                    child: Text(
-                      '阵容待公布',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: CustomPaint(painter: _PitchPainter())),
+                  if (showPlayers) ...[
+                    // Away formation top
+                    _PlayerDot(
+                      top: 0.08,
+                      left: 0.5,
+                      name: AppStrings.goalkeeper,
+                      home: false,
+                    ),
+                    _PlayerDot(
+                      top: 0.18,
+                      left: 0.2,
+                      name: AppStrings.defender,
+                      home: false,
+                    ),
+                    _PlayerDot(
+                      top: 0.18,
+                      left: 0.4,
+                      name: AppStrings.defender,
+                      home: false,
+                    ),
+                    _PlayerDot(
+                      top: 0.18,
+                      left: 0.6,
+                      name: AppStrings.defender,
+                      home: false,
+                    ),
+                    _PlayerDot(
+                      top: 0.18,
+                      left: 0.8,
+                      name: AppStrings.defender,
+                      home: false,
+                    ),
+                    _PlayerDot(
+                      top: 0.30,
+                      left: 0.3,
+                      name: AppStrings.midfielder,
+                      home: false,
+                    ),
+                    _PlayerDot(
+                      top: 0.30,
+                      left: 0.5,
+                      name: AppStrings.midfielder,
+                      home: false,
+                    ),
+                    _PlayerDot(
+                      top: 0.30,
+                      left: 0.7,
+                      name: AppStrings.midfielder,
+                      home: false,
+                    ),
+                    _PlayerDot(
+                      top: 0.40,
+                      left: 0.35,
+                      name: AppStrings.forward,
+                      home: false,
+                    ),
+                    _PlayerDot(
+                      top: 0.40,
+                      left: 0.65,
+                      name: AppStrings.forward,
+                      home: false,
+                    ),
+                    // Home formation bottom
+                    _PlayerDot(
+                      top: 0.58,
+                      left: 0.35,
+                      name: AppStrings.forward,
+                      home: true,
+                    ),
+                    _PlayerDot(
+                      top: 0.58,
+                      left: 0.65,
+                      name: AppStrings.forward,
+                      home: true,
+                    ),
+                    _PlayerDot(
+                      top: 0.68,
+                      left: 0.3,
+                      name: AppStrings.midfielder,
+                      home: true,
+                    ),
+                    _PlayerDot(
+                      top: 0.68,
+                      left: 0.5,
+                      name: AppStrings.midfielder,
+                      home: true,
+                    ),
+                    _PlayerDot(
+                      top: 0.68,
+                      left: 0.7,
+                      name: AppStrings.midfielder,
+                      home: true,
+                    ),
+                    _PlayerDot(
+                      top: 0.80,
+                      left: 0.2,
+                      name: AppStrings.defender,
+                      home: true,
+                    ),
+                    _PlayerDot(
+                      top: 0.80,
+                      left: 0.4,
+                      name: AppStrings.defender,
+                      home: true,
+                    ),
+                    _PlayerDot(
+                      top: 0.80,
+                      left: 0.6,
+                      name: AppStrings.defender,
+                      home: true,
+                    ),
+                    _PlayerDot(
+                      top: 0.80,
+                      left: 0.8,
+                      name: AppStrings.defender,
+                      home: true,
+                    ),
+                    _PlayerDot(
+                      top: 0.90,
+                      left: 0.5,
+                      name: AppStrings.goalkeeper,
+                      home: true,
+                    ),
+                  ] else
+                    const Center(
+                      child: Text(
+                        AppStrings.lineupPending,
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -638,16 +782,10 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
           Row(
             children: [
               Expanded(
-                child: _LineupLegend(
-                  color: m.homeColor,
-                  label: m.home,
-                ),
+                child: _LineupLegend(color: m.homeColor, label: m.home),
               ),
               Expanded(
-                child: _LineupLegend(
-                  color: m.awayColor,
-                  label: m.away,
-                ),
+                child: _LineupLegend(color: m.awayColor, label: m.away),
               ),
             ],
           ),
@@ -659,28 +797,28 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
   List<(String, String)> _statsFor(ScheduleMatch m) {
     if (m.status == ScheduleMatchStatus.upcoming) {
       return const [
-        ('角球', '0:0'),
-        ('黄牌', '0:0'),
-        ('红牌', '0:0'),
-        ('点球', '0:0'),
-        ('射正', '0:0'),
-        ('射偏', '0:0'),
-        ('进攻', '0:0'),
-        ('危险进攻', '0:0'),
-        ('控球率', '50:50'),
+        (AppStrings.cornerKick, '0:0'),
+        (AppStrings.yellowCard, '0:0'),
+        (AppStrings.redCard, '0:0'),
+        (AppStrings.penalty, '0:0'),
+        (AppStrings.shotsOnTarget, '0:0'),
+        (AppStrings.shotsOffTarget, '0:0'),
+        (AppStrings.attacks, '0:0'),
+        (AppStrings.dangerousAttacks, '0:0'),
+        (AppStrings.possession, '50:50'),
       ];
     }
     // Use fixed demo stats matching img10 style
     return const [
-      ('角球', '2:1'),
-      ('黄牌', '1:1'),
-      ('红牌', '0:0'),
-      ('点球', '0:0'),
-      ('射正', '2:0'),
-      ('射偏', '3:2'),
-      ('进攻', '62:40'),
-      ('危险进攻', '38:24'),
-      ('控球率', '49:51'),
+      (AppStrings.cornerKick, '2:1'),
+      (AppStrings.yellowCard, '1:1'),
+      (AppStrings.redCard, '0:0'),
+      (AppStrings.penalty, '0:0'),
+      (AppStrings.shotsOnTarget, '2:0'),
+      (AppStrings.shotsOffTarget, '3:2'),
+      (AppStrings.attacks, '62:40'),
+      (AppStrings.dangerousAttacks, '38:24'),
+      (AppStrings.possession, '49:51'),
     ];
   }
 
@@ -688,7 +826,7 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
     if (m.status == ScheduleMatchStatus.upcoming) {
       return [
         _MatchEvent(
-          text: '比赛尚未开始，请关注开赛提醒',
+          text: AppStrings.matchNotStarted,
           icon: Icons.sports,
           color: Colors.grey,
         ),
@@ -696,30 +834,32 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
     }
     return [
       _MatchEvent(
-        text: '18分钟，${m.home}获得本场第1个角球',
+        text: AppStrings.firstCorner(m.home),
         icon: Icons.flag,
         color: Colors.green,
       ),
       _MatchEvent(
-        text: '第2个角球 - (${m.home})',
+        text: AppStrings.secondCorner(m.home),
         icon: Icons.flag,
         color: Colors.green,
       ),
       _MatchEvent(
-        text: '第1张黄牌，裁判出示了本场比赛的第一张黄牌，给了(${m.home})',
+        text: AppStrings.firstYellowCard(m.home),
         icon: Icons.square,
         color: const Color(0xFFFFB300),
       ),
       if (m.homeScore > 0 || m.awayScore > 0)
         _MatchEvent(
-          text: m.homeScore >= m.awayScore
-              ? '${m.home} 取得进球！当前 ${m.homeScore}-${m.awayScore}'
-              : '${m.away} 取得进球！当前 ${m.homeScore}-${m.awayScore}',
+          text: AppStrings.goalEvent(
+            m.homeScore >= m.awayScore ? m.home : m.away,
+            m.homeScore,
+            m.awayScore,
+          ),
           icon: Icons.sports_soccer,
           color: Colors.black87,
         ),
       _MatchEvent(
-        text: '半场结束 ${m.homeScore}-${m.awayScore}',
+        text: AppStrings.halfTime(m.homeScore, m.awayScore),
         icon: Icons.timer,
         color: Colors.blueGrey,
       ),
@@ -730,21 +870,19 @@ class _MatchDetailPageState extends State<MatchDetailPage> {
 // ── models / small widgets ────────────────────────────────────
 
 class _MatchEvent {
-  _MatchEvent({
-    required this.text,
-    required this.icon,
-    required this.color,
-  });
+  _MatchEvent({required this.text, required this.icon, required this.color});
   final String text;
   final IconData icon;
   final Color color;
 }
 
 class _TeamBlock extends StatelessWidget {
-  const _TeamBlock({required this.name, required this.color});
+  _TeamBlock({required this.name, required this.color})
+    : _useDarkText = color.computeLuminance() > 0.85;
 
   final String name;
   final Color color;
+  final bool _useDarkText;
 
   @override
   Widget build(BuildContext context) {
@@ -769,9 +907,7 @@ class _TeamBlock extends StatelessWidget {
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
-              color: color.computeLuminance() > 0.85
-                  ? AppColors.textPrimary
-                  : color,
+              color: _useDarkText ? AppColors.textPrimary : color,
             ),
           ),
         ),
@@ -854,7 +990,10 @@ class _Legend extends StatelessWidget {
       children: [
         Icon(icon, size: 12, color: color),
         const SizedBox(width: 2),
-        Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+        ),
       ],
     );
   }
@@ -898,11 +1037,7 @@ class _EventTile extends StatelessWidget {
                 ),
                 child: Icon(event.icon, size: 14, color: event.color),
               ),
-              Container(
-                width: 1.5,
-                height: 20,
-                color: const Color(0xFFE0E0E0),
-              ),
+              Container(width: 1.5, height: 20, color: const Color(0xFFE0E0E0)),
             ],
           ),
         ],
@@ -922,8 +1057,8 @@ class _StandingsCard extends StatelessWidget {
     final rows = [
       (1, home, 12, 8, 2, 2, 26),
       (2, away, 12, 7, 3, 2, 24),
-      (3, '示例队A', 12, 6, 3, 3, 21),
-      (4, '示例队B', 12, 5, 4, 3, 19),
+      (3, AppStrings.demoTeamA, 12, 6, 3, 3, 21),
+      (4, AppStrings.demoTeamB, 12, 5, 4, 3, 19),
     ];
     return Container(
       decoration: BoxDecoration(
@@ -936,13 +1071,59 @@ class _StandingsCard extends StatelessWidget {
             padding: EdgeInsets.all(12),
             child: Row(
               children: [
-                SizedBox(width: 28, child: Text('#', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-                Expanded(child: Text('球队', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-                SizedBox(width: 28, child: Text('赛', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
-                SizedBox(width: 28, child: Text('胜', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
-                SizedBox(width: 28, child: Text('平', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
-                SizedBox(width: 28, child: Text('负', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
-                SizedBox(width: 36, child: Text('积分', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    AppStrings.rankHeader,
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    AppStrings.teamHeader,
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                  ),
+                ),
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    AppStrings.matchesHeader,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    AppStrings.winsHeader,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    AppStrings.drawsHeader,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    AppStrings.lossesHeader,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+                SizedBox(
+                  width: 36,
+                  child: Text(
+                    AppStrings.pointsHeader,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
               ],
             ),
           ),
@@ -954,7 +1135,10 @@ class _StandingsCard extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: 28,
-                    child: Text('${r.$1}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text(
+                      '${r.$1}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                   Expanded(
                     child: Text(
@@ -971,10 +1155,22 @@ class _StandingsCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SizedBox(width: 28, child: Text('${r.$3}', textAlign: TextAlign.center)),
-                  SizedBox(width: 28, child: Text('${r.$4}', textAlign: TextAlign.center)),
-                  SizedBox(width: 28, child: Text('${r.$5}', textAlign: TextAlign.center)),
-                  SizedBox(width: 28, child: Text('${r.$6}', textAlign: TextAlign.center)),
+                  SizedBox(
+                    width: 28,
+                    child: Text('${r.$3}', textAlign: TextAlign.center),
+                  ),
+                  SizedBox(
+                    width: 28,
+                    child: Text('${r.$4}', textAlign: TextAlign.center),
+                  ),
+                  SizedBox(
+                    width: 28,
+                    child: Text('${r.$5}', textAlign: TextAlign.center),
+                  ),
+                  SizedBox(
+                    width: 28,
+                    child: Text('${r.$6}', textAlign: TextAlign.center),
+                  ),
                   SizedBox(
                     width: 36,
                     child: Text(
@@ -1014,24 +1210,31 @@ class _PreviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '联赛：${match.league}',
+            '${AppStrings.leagueLabel}${match.league}',
             style: const TextStyle(color: AppColors.textSecondary),
           ),
           Text(
-            '开球：${match.time}',
+            '${AppStrings.kickoffLabel}${match.time}',
             style: const TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
           const Text(
-            '前瞻分析',
+            AppStrings.previewAnalysis,
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
           ),
           const SizedBox(height: 6),
           Text(
-            '${match.home}近期状态${match.homeScore >= match.awayScore ? '略占优势' : '稍显低迷'}，'
-            '${match.away}客场作战${match.awayScore > match.homeScore ? '火力全开' : '需提防防守漏洞'}。'
-            '本场预计控球较为胶着，关注定位球机会。',
-            style: const TextStyle(height: 1.5, fontSize: 13, color: AppColors.textPrimary),
+            AppStrings.previewText(
+              match.home,
+              match.away,
+              match.homeScore,
+              match.awayScore,
+            ),
+            style: const TextStyle(
+              height: 1.5,
+              fontSize: 13,
+              color: AppColors.textPrimary,
+            ),
           ),
         ],
       ),

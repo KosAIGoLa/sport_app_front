@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../theme/app_theme.dart';
 
 class GradientHeader extends StatelessWidget {
@@ -87,7 +88,7 @@ class _Orb extends StatelessWidget {
 class SearchBarField extends StatelessWidget {
   const SearchBarField({
     super.key,
-    this.hint = '搜索主播/直播',
+    this.hint = AppStrings.searchHint,
     this.onTap,
     this.onChanged,
     this.light = false,

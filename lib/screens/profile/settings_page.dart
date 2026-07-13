@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_strings.dart';
 import '../../data/user_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/profile_scaffold.dart';
@@ -13,28 +14,28 @@ class SettingsPage extends StatelessWidget {
       builder: (context, _) {
         final s = userStore.settings;
         return ProfileScaffold(
-          title: '设置',
+          title: AppStrings.settings,
           body: ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: [
               _Section(
-                title: '消息通知',
+                title: AppStrings.messageNotification,
                 children: [
                   _SwitchTile(
-                    title: '推送通知',
-                    subtitle: '接收系统与活动推送',
+                    title: AppStrings.pushNotification,
+                    subtitle: AppStrings.pushNotificationDesc,
                     value: s.pushEnabled,
                     onChanged: (v) => userStore.updateSettings((x) => x.pushEnabled = v),
                   ),
                   _SwitchTile(
-                    title: '比赛提醒',
-                    subtitle: '关注的比赛开赛前通知',
+                    title: AppStrings.matchReminder,
+                    subtitle: AppStrings.matchReminderDesc,
                     value: s.matchReminder,
                     onChanged: (v) => userStore.updateSettings((x) => x.matchReminder = v),
                   ),
                   _SwitchTile(
-                    title: '主播开播提醒',
-                    subtitle: '关注主播开播时通知',
+                    title: AppStrings.hostLiveReminder,
+                    subtitle: AppStrings.hostLiveReminderDesc,
                     value: s.hostNotify,
                     onChanged: (v) => userStore.updateSettings((x) => x.hostNotify = v),
                   ),
@@ -42,49 +43,52 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               _Section(
-                title: '播放与显示',
+                title: AppStrings.playbackDisplay,
                 children: [
                   _SwitchTile(
-                    title: '自动播放',
-                    subtitle: '进入直播间自动开始播放',
+                    title: AppStrings.autoPlay,
+                    subtitle: AppStrings.autoPlayDesc,
                     value: s.autoPlay,
                     onChanged: (v) => userStore.updateSettings((x) => x.autoPlay = v),
                   ),
                   _SwitchTile(
-                    title: '深色模式',
-                    subtitle: '演示开关，暂不影响全局主题',
+                    title: AppStrings.darkMode,
+                    subtitle: AppStrings.darkModeDesc,
                     value: s.darkMode,
                     onChanged: (v) {
                       userStore.updateSettings((x) => x.darkMode = v);
-                      showAppSnack(context, v ? '已开启深色模式（演示）' : '已关闭深色模式');
+                      showAppSnack(
+                        context,
+                        v ? AppStrings.darkModeEnabled : AppStrings.darkModeDisabled,
+                      );
                     },
                   ),
                 ],
               ),
               const SizedBox(height: 12),
               _Section(
-                title: '通用',
+                title: AppStrings.general,
                 children: [
                   ListTile(
-                    title: const Text('清除缓存'),
-                    subtitle: const Text('清理临时图片与播放缓存'),
+                    title: const Text(AppStrings.clearCache),
+                    subtitle: const Text(AppStrings.clearCacheDesc),
                     trailing: const Icon(Icons.chevron_right, color: AppColors.tabInactive),
                     onTap: () async {
                       final ok = await showConfirmDialog(
                         context,
-                        title: '清除缓存',
-                        content: '确定清除本地缓存吗？不会删除账号数据。',
+                        title: AppStrings.clearCache,
+                        content: AppStrings.clearCacheConfirm,
                       );
                       if (!context.mounted) return;
                       if (ok) {
                         userStore.clearCache();
-                        showAppSnack(context, '缓存已清除（约 12.6 MB）');
+                        showAppSnack(context, AppStrings.cacheCleared);
                       }
                     },
                   ),
                   ListTile(
-                    title: const Text('检查更新'),
-                    subtitle: const Text('当前版本 1.0.0'),
+                    title: const Text(AppStrings.checkUpdate),
+                    subtitle: const Text(AppStrings.currentVersion),
                     trailing: const Icon(Icons.chevron_right, color: AppColors.tabInactive),
                     onTap: () async {
                       showDialog(
@@ -99,7 +103,7 @@ class SettingsPage extends StatelessWidget {
                                 children: [
                                   CircularProgressIndicator(color: AppColors.primaryPurple),
                                   SizedBox(height: 16),
-                                  Text('正在检查更新...'),
+                                  Text(AppStrings.checkingUpdate),
                                 ],
                               ),
                             ),
@@ -109,13 +113,13 @@ class SettingsPage extends StatelessWidget {
                       await Future<void>.delayed(const Duration(milliseconds: 900));
                       if (!context.mounted) return;
                       Navigator.pop(context);
-                      showAppSnack(context, '已是最新版本 1.0.0');
+                      showAppSnack(context, AppStrings.alreadyLatestVersion);
                     },
                   ),
                   ListTile(
-                    title: const Text('账号安全'),
+                    title: const Text(AppStrings.accountSecurity),
                     trailing: const Icon(Icons.chevron_right, color: AppColors.tabInactive),
-                    onTap: () => showAppSnack(context, '已绑定手机 138****8888'),
+                    onTap: () => showAppSnack(context, AppStrings.phoneBound),
                   ),
                 ],
               ),
@@ -126,13 +130,13 @@ class SettingsPage extends StatelessWidget {
                   onPressed: () async {
                     final ok = await showConfirmDialog(
                       context,
-                      title: '退出登录',
-                      content: '确定退出当前账号吗？本地数据将保留。',
-                      confirmText: '退出',
+                      title: AppStrings.logout,
+                      content: AppStrings.logoutConfirm,
+                      confirmText: AppStrings.logoutConfirmButton,
                     );
                     if (!context.mounted) return;
                     if (ok) {
-                      showAppSnack(context, '已退出登录（演示）');
+                      showAppSnack(context, AppStrings.loggedOut);
                       Navigator.pop(context);
                     }
                   },
@@ -143,7 +147,10 @@ class SettingsPage extends StatelessWidget {
                     elevation: 0,
                     side: const BorderSide(color: Color(0xFFFFD0DE)),
                   ),
-                  child: const Text('退出登录', style: TextStyle(fontWeight: FontWeight.w600)),
+                  child: const Text(
+                    AppStrings.logout,
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
             ],

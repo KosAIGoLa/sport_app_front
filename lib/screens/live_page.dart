@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../data/mock_data.dart';
 import '../data/user_store.dart';
 import '../models/live_stream.dart';
@@ -11,6 +12,8 @@ import '../widgets/home_quick_nav.dart';
 import '../widgets/live_stream_card.dart';
 import '../widgets/profile_scaffold.dart';
 import '../widgets/schedule_view.dart';
+import '../widgets/animated_pulse_icon.dart';
+import '../widgets/section_header.dart';
 import '../widgets/upcoming_match_card.dart';
 import 'live_detail_page.dart';
 import 'match_detail_page.dart';
@@ -26,22 +29,24 @@ class LivePage extends StatefulWidget {
 
 class _LivePageState extends State<LivePage> {
   StreamCategory _category = StreamCategory.recommend;
-  String _chip = '全部';
+  String _chip = AppStrings.all;
   String _query = '';
   HomeQuickFilter _quickFilter = HomeQuickFilter.hot;
 
   bool get _isRecommend => _category == StreamCategory.recommend;
   bool get _isSchedule => _category == StreamCategory.schedule;
+  bool get _isHost => _category == StreamCategory.host;
+  bool get _isBlockchain => _category == StreamCategory.blockchain;
 
   List<String> get _chips {
     final base = MockData.byCategory(_category);
-    final labels = <String>{'全部'};
+    final labels = <String>{AppStrings.all};
     for (final s in base) {
       if (s.chipLabel.isNotEmpty) labels.add(s.chipLabel);
     }
-    final ordered = <String>['全部'];
+    final ordered = <String>[AppStrings.all];
     for (final c in MockData.filterChips) {
-      if (labels.contains(c) && c != '全部') ordered.add(c);
+      if (labels.contains(c) && c != AppStrings.all) ordered.add(c);
     }
     for (final c in labels) {
       if (!ordered.contains(c)) ordered.add(c);
@@ -55,20 +60,13 @@ class _LivePageState extends State<LivePage> {
     if (_isRecommend) {
       if (_quickFilter == HomeQuickFilter.worldCup) {
         list = list
-            .where(
-              (s) =>
-                  (s.tag != null && s.tag!.contains('世界杯')) ||
-                  s.subtitle.contains('世界杯') ||
-                  s.chipLabel.contains('世界杯') ||
-                  s.category == StreamCategory.football,
-            )
+            .where((s) => s.isWorldCup || s.category == StreamCategory.football)
             .toList();
       } else {
         // 热门推荐：按人气排序
-        list = List.of(list)
-          ..sort((a, b) => b.viewers.compareTo(a.viewers));
+        list = List.of(list)..sort((a, b) => b.viewers.compareTo(a.viewers));
       }
-    } else if (_chip != '全部') {
+    } else if (_chip != AppStrings.all) {
       list = list
           .where(
             (s) =>
@@ -99,16 +97,12 @@ class _LivePageState extends State<LivePage> {
   List<UpcomingMatch> get _upcomingForFilter {
     final all = MockData.upcomingMatches;
     if (_quickFilter == HomeQuickFilter.worldCup) {
-      return all.where((m) => m.league == '世界杯').toList();
+      return all.where((m) => m.isWorldCup).toList();
     }
     return all;
   }
 
-  bool _isWorldCupStream(LiveStream stream) {
-    return (stream.tag != null && stream.tag!.contains('世界杯')) ||
-        stream.subtitle.contains('世界杯') ||
-        stream.chipLabel.contains('世界杯');
-  }
+  bool _isWorldCupStream(LiveStream stream) => stream.isWorldCup;
 
   ScheduleMatch _upcomingToSchedule(UpcomingMatch m) {
     final found = MockData.scheduleMatches.where(
@@ -120,14 +114,16 @@ class _LivePageState extends State<LivePage> {
     );
     if (found.isNotEmpty) return found.first;
 
+    final sport = m.isNba
+        ? SportType.basketball
+        : m.isEsports
+        ? SportType.esports
+        : SportType.football;
+
     return ScheduleMatch(
       id: m.id,
       dayId: 'today',
-      sport: m.league.contains('NBA')
-          ? '篮球'
-          : m.league.contains('电竞')
-              ? '电竞'
-              : '足球',
+      sport: sport,
       time: m.time,
       league: m.league,
       home: m.home,
@@ -153,12 +149,8 @@ class _LivePageState extends State<LivePage> {
     return ScheduleMatch(
       id: 'stream_${stream.id}',
       dayId: 'today',
-      sport: stream.category == StreamCategory.basketball
-          ? '篮球'
-          : stream.category == StreamCategory.esports
-              ? '电竞'
-              : '足球',
-      time: '进行中',
+      sport: SportTypeX.fromStreamCategory(stream.category),
+      time: AppStrings.statusInProgress,
       league: stream.subtitle,
       home: stream.homeTeam,
       away: stream.awayTeam,
@@ -173,30 +165,28 @@ class _LivePageState extends State<LivePage> {
   }
 
   void _openMatchDetail(ScheduleMatch match) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => MatchDetailPage(match: match)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => MatchDetailPage(match: match)));
   }
 
   void _openStream(LiveStream stream) {
     // 首页「正在直播」等直播卡片 → 主播 + 聊天室直播间
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => LiveDetailPage(stream: stream)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => LiveDetailPage(stream: stream)));
   }
 
   void _openTodayMatches() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const TodayMatchesPage()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const TodayMatchesPage()));
   }
 
   /// 首页「世界杯」入口：进入世界杯筛选并打开首场赛事详情
   void _onWorldCupEntry() {
     setState(() => _quickFilter = HomeQuickFilter.worldCup);
-    final cups = MockData.upcomingMatches
-        .where((m) => m.league == '世界杯')
-        .toList();
+    final cups = MockData.upcomingMatches.where((m) => m.isWorldCup).toList();
     if (cups.isNotEmpty) {
       _openMatchDetail(_upcomingToSchedule(cups.first));
       return;
@@ -208,24 +198,26 @@ class _LivePageState extends State<LivePage> {
   }
 
   void _onBannerTap(HomeBanner banner) {
-    if (banner.badge.contains('世界杯')) {
-      setState(() {
-        _category = StreamCategory.recommend;
-        _quickFilter = HomeQuickFilter.worldCup;
-      });
-      _onWorldCupEntry();
-      return;
-    }
-    if (banner.badge.contains('电竞')) {
-      setState(() => _category = StreamCategory.esports);
-      showAppSnack(context, '已进入电竞专区');
-      return;
-    }
-    if (banner.badge.contains('福利')) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const DailyTasksPage()),
-      );
-      return;
+    switch (banner.badgeType) {
+      case BadgeType.worldCup:
+        setState(() {
+          _category = StreamCategory.recommend;
+          _quickFilter = HomeQuickFilter.worldCup;
+        });
+        _onWorldCupEntry();
+        return;
+      case BadgeType.esports:
+        setState(() => _category = StreamCategory.esports);
+        showAppSnack(context, AppStrings.enteredEsportsZone);
+        return;
+      case BadgeType.welfare:
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const DailyTasksPage()));
+        return;
+      case BadgeType.live:
+      case BadgeType.generic:
+        break;
     }
     // 默认：展示公告详情
     showModalBottomSheet(
@@ -297,7 +289,7 @@ class _LivePageState extends State<LivePage> {
                     backgroundColor: AppColors.primaryPurple,
                     minimumSize: const Size(double.infinity, 44),
                   ),
-                  child: const Text('我知道了'),
+                  child: const Text(AppStrings.gotIt),
                 ),
               ],
             ),
@@ -313,11 +305,21 @@ class _LivePageState extends State<LivePage> {
   }
 
   void _onQuickFilterSelected(HomeQuickFilter f) {
-    if (f == HomeQuickFilter.worldCup) {
-      _onWorldCupEntry();
-      return;
-    }
     setState(() => _quickFilter = f);
+  }
+
+  int get _worldCupUpcomingCount =>
+      MockData.upcomingMatches.where((m) => m.isWorldCup).length;
+
+  int get _hotUpcomingCount => MockData.upcomingMatches.length;
+
+  List<LiveStream> get _hotHosts {
+    var list = List.of(MockData.streams);
+    if (!_isRecommend && !_isHost && !_isBlockchain) {
+      list = list.where((s) => s.category == _category).toList();
+    }
+    list.sort((a, b) => b.viewers.compareTo(a.viewers));
+    return list.take(10).toList();
   }
 
   Future<void> _shareHome() async {
@@ -334,19 +336,19 @@ class _LivePageState extends State<LivePage> {
               const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                  '分享体育直播',
+                  AppStrings.shareHomeTitle,
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                 ),
               ),
               ListTile(
                 leading: const Icon(Icons.link),
-                title: const Text('复制链接'),
-                onTap: () => Navigator.pop(ctx, '复制链接'),
+                title: const Text(AppStrings.copyLink),
+                onTap: () => Navigator.pop(ctx, AppStrings.copyLink),
               ),
               ListTile(
                 leading: const Icon(Icons.chat_bubble_outline),
-                title: const Text('分享给好友'),
-                onTap: () => Navigator.pop(ctx, '好友'),
+                title: const Text(AppStrings.shareToFriend),
+                onTap: () => Navigator.pop(ctx, AppStrings.friend),
               ),
               const SizedBox(height: 8),
             ],
@@ -358,15 +360,16 @@ class _LivePageState extends State<LivePage> {
     userStore.onLiveShared();
     showAppSnack(
       context,
-      result == '复制链接' ? '首页链接已复制' : '已分享给$result（演示）',
+      result == AppStrings.copyLink
+          ? AppStrings.homeLinkCopied
+          : AppStrings.sharedTo(result),
     );
   }
-
 
   void _onCategorySelected(StreamCategory c) {
     setState(() {
       _category = c;
-      _chip = '全部';
+      _chip = AppStrings.all;
       if (c == StreamCategory.recommend) {
         _quickFilter = HomeQuickFilter.hot;
       }
@@ -404,21 +407,16 @@ class _LivePageState extends State<LivePage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 8),
-          SearchBarField(
-            onChanged: (v) => setState(() => _query = v),
-          ),
+          SearchBarField(onChanged: (v) => setState(() => _query = v)),
           const SizedBox(height: 10),
-          CategoryTabs(
-            selected: _category,
-            onSelected: _onCategorySelected,
-          ),
+          CategoryTabs(selected: _category, onSelected: _onCategorySelected),
           if (_isRecommend) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             HomeBannerCarousel(
               banners: MockData.homeBanners,
               onTap: _onBannerTap,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
           ] else ...[
             const SizedBox(height: 4),
             FilterChipsRow(
@@ -433,6 +431,119 @@ class _LivePageState extends State<LivePage> {
     );
   }
 
+  Widget _buildHotHosts() {
+    final hosts = _hotHosts;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(
+            colors: [Color(0xFF3B82F6), Color(0xFF60A5FA)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryDeep.withValues(alpha: 0.25),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+              spreadRadius: -4,
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.local_fire_department,
+                  color: Color(0xFFFF6B35),
+                  size: 18,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  AppStrings.hotHosts,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 82,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: hosts.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final host = hosts[index];
+                  return GestureDetector(
+                    onTap: () => _openStream(host),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: host.color0,
+                            border: Border.all(color: Colors.white, width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: host.color0.withValues(alpha: 0.35),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Text(
+                              host.hostName.isNotEmpty
+                                  ? host.hostName.characters.first
+                                  : '',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          width: 58,
+                          child: Text(
+                            host.hostName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildBody() {
     if (_isSchedule) {
       return ScheduleView(query: _query);
@@ -441,11 +552,9 @@ class _LivePageState extends State<LivePage> {
     final streams = _filtered;
 
     if (streams.isEmpty && !_isRecommend) {
-      return const Center(
-        child: Text(
-          '没有更多数据',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-        ),
+      return const EmptyState(
+        icon: Icons.inbox_outlined,
+        message: AppStrings.noMoreData,
       );
     }
 
@@ -453,53 +562,70 @@ class _LivePageState extends State<LivePage> {
       physics: const BouncingScrollPhysics(),
       slivers: [
         if (_isRecommend) ...[
-          const SliverToBoxAdapter(child: SizedBox(height: 4)),
+          const SliverToBoxAdapter(child: SizedBox(height: 6)),
           SliverToBoxAdapter(
             child: HomeQuickNav(
               selected: _quickFilter,
               onSelected: _onQuickFilterSelected,
               onTodayMatches: _openTodayMatches,
+              worldCupCount: _worldCupUpcomingCount,
+              hotCount: _hotUpcomingCount,
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
+          const SliverToBoxAdapter(child: SizedBox(height: 10)),
           SliverToBoxAdapter(
             child: UpcomingMatchList(
               matches: _upcomingForFilter,
               onOpenMatch: _onMatchTap,
+              emptyLabel: _quickFilter == HomeQuickFilter.worldCup
+                  ? AppStrings.noWorldCupUpcoming
+                  : AppStrings.noHotUpcoming,
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 14)),
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                children: [
-                  Text(
-                    '正在直播',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                      color: AppColors.textPrimary,
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+        ],
+        if (!_isSchedule) ...[
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
+          SliverToBoxAdapter(child: _buildHotHosts()),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+        ],
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: SectionHeader(
+              title: AppStrings.liveNow,
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.hotPink.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const AnimatedLiveIcon(size: 12, color: AppColors.hotPink),
+                    const SizedBox(width: 3),
+                    const Text(
+                      AppStrings.liveBadge,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.hotPink,
+                      ),
                     ),
-                  ),
-                  SizedBox(width: 8),
-                  Icon(Icons.sensors_rounded,
-                      size: 16, color: AppColors.hotPink),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 10)),
-        ],
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 10)),
         if (streams.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(
-              child: Text(
-                '没有更多数据',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
+            child: EmptyState(
+              icon: Icons.inbox_outlined,
+              message: AppStrings.noMoreData,
             ),
           )
         else
@@ -512,30 +638,22 @@ class _LivePageState extends State<LivePage> {
                 crossAxisSpacing: 10,
                 childAspectRatio: 0.78,
               ),
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final stream = streams[index];
-                  return LiveStreamCard(
-                    stream: stream,
-                    onTap: () => _openStream(stream),
-                  );
-                },
-                childCount: streams.length,
-              ),
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final stream = streams[index];
+                return LiveStreamCard(
+                  stream: stream,
+                  onTap: () => _openStream(stream),
+                );
+              }, childCount: streams.length),
             ),
           ),
         if (streams.isNotEmpty)
           const SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.only(bottom: 24),
-              child: Center(
-                child: Text(
-                  '没有更多数据',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                  ),
-                ),
+              child: EmptyState(
+                icon: Icons.inbox_outlined,
+                message: AppStrings.noMoreData,
               ),
             ),
           ),

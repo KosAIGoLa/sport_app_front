@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../core/app_enums.dart';
+import '../core/app_strings.dart';
 import '../data/mock_data.dart';
 import '../theme/app_theme.dart';
 import '../widgets/gradient_header.dart';
+import '../widgets/profile_scaffold.dart';
 import 'match_detail_page.dart';
 
 class MatchesPage extends StatefulWidget {
@@ -12,24 +15,29 @@ class MatchesPage extends StatefulWidget {
 }
 
 class _MatchesPageState extends State<MatchesPage> {
-  String _league = '全部';
+  LeagueFilter _league = LeagueFilter.all;
 
-  static const _leagues = ['全部', '世界杯', 'NBA', '电竞', 'UFC'];
+  static const _leagues = LeagueFilter.values;
 
   List<ScheduleItem> get _items {
-    if (_league == '全部') return MockData.schedules;
+    if (_league == LeagueFilter.all) return MockData.schedules;
     return MockData.schedules
-        .where((s) => s.league.contains(_league) || _matchLeague(s.league, _league))
+        .where((s) => s.league.contains(_league.label) || _matchLeague(s))
         .toList();
   }
 
-  bool _matchLeague(String league, String filter) {
-    if (filter == '世界杯') {
-      return league.contains('小组') || league.contains('世界杯');
+  bool _matchLeague(ScheduleItem item) {
+    switch (_league) {
+      case LeagueFilter.worldCup:
+        return item.isWorldCup;
+      case LeagueFilter.nba:
+        return item.isBasketball;
+      case LeagueFilter.esports:
+        return item.isEsports;
+      case LeagueFilter.ufc:
+      case LeagueFilter.all:
+        return false;
     }
-    if (filter == 'NBA') return league.contains('NBA');
-    if (filter == '电竞') return league.contains('总决赛') || league.contains('电竞');
-    return false;
   }
 
   ScheduleMatch _toScheduleMatch(ScheduleItem m, int index) {
@@ -43,18 +51,16 @@ class _MatchesPageState extends State<MatchesPage> {
     );
     if (found.isNotEmpty) return found.first;
 
-    final isBasketball = m.league.contains('NBA');
-    final isEsports =
-        m.league.contains('总决赛') || m.league.contains('电竞') || m.league.contains('CS');
+    final sport = m.isBasketball
+        ? SportType.basketball
+        : m.isEsports
+            ? SportType.esports
+            : SportType.football;
 
     return ScheduleMatch(
       id: 'events_$index',
       dayId: 'today',
-      sport: isBasketball
-          ? '篮球'
-          : isEsports
-              ? '电竞'
-              : '足球',
+      sport: sport,
       time: m.time.contains(' ') ? m.time.split(' ').last : m.time,
       league: m.league,
       home: m.home,
@@ -64,14 +70,14 @@ class _MatchesPageState extends State<MatchesPage> {
       status: m.isLive
           ? ScheduleMatchStatus.live
           : ScheduleMatchStatus.upcoming,
-      homeColor: isBasketball
+      homeColor: m.isBasketball
           ? const Color(0xFF552583)
-          : isEsports
+          : m.isEsports
               ? const Color(0xFFE0AA3E)
               : const Color(0xFF1B5E20),
-      awayColor: isBasketball
+      awayColor: m.isBasketball
           ? const Color(0xFF1D428A)
-          : isEsports
+          : m.isEsports
               ? const Color(0xFFB71C1C)
               : const Color(0xFF0D47A1),
     );
@@ -98,7 +104,7 @@ class _MatchesPageState extends State<MatchesPage> {
               children: [
                 const SizedBox(height: 12),
                 const Text(
-                  '赛事',
+                  AppStrings.eventsTitle,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 18,
@@ -116,7 +122,7 @@ class _MatchesPageState extends State<MatchesPage> {
                         GestureDetector(
                           onTap: () => setState(() => _league = l),
                           child: _LeagueChip(
-                            label: l,
+                            label: l.label,
                             selected: _league == l,
                           ),
                         ),
@@ -129,11 +135,9 @@ class _MatchesPageState extends State<MatchesPage> {
           ),
           Expanded(
             child: items.isEmpty
-                ? const Center(
-                    child: Text(
-                      '暂无赛事',
-                      style: TextStyle(color: AppColors.textSecondary),
-                    ),
+                ? const EmptyState(
+                    icon: Icons.sports_outlined,
+                    message: AppStrings.noEvents,
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
@@ -189,7 +193,7 @@ class _MatchesPageState extends State<MatchesPage> {
                                             ),
                                             SizedBox(width: 4),
                                             Text(
-                                              '直播中',
+                                              AppStrings.liveNowShort,
                                               style: TextStyle(
                                                 color: AppColors.hotPink,
                                                 fontSize: 11,
@@ -262,7 +266,7 @@ class _MatchesPageState extends State<MatchesPage> {
                                 ),
                                 const SizedBox(height: 10),
                                 const Text(
-                                  '点击查看赛况详情',
+                                  AppStrings.tapForMatchDetails,
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,

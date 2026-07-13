@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_strings.dart';
 import '../../data/user_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/profile_scaffold.dart';
@@ -16,12 +17,12 @@ class BetsPage extends StatelessWidget {
         final wins = bets.where((b) => b.status == 'win').length;
 
         return ProfileScaffold(
-          title: '我的竞猜',
+          title: AppStrings.myBetsTitle,
           floatingActionButton: FloatingActionButton.extended(
             onPressed: () => _showNewBet(context),
             backgroundColor: AppColors.hotPink,
             icon: const Icon(Icons.add, color: Colors.white),
-            label: const Text('发起竞猜', style: TextStyle(color: Colors.white)),
+            label: const Text(AppStrings.startNewBet, style: TextStyle(color: Colors.white)),
           ),
           body: Column(
             children: [
@@ -37,12 +38,12 @@ class BetsPage extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _Mini(
-                        label: '积分余额',
+                        label: AppStrings.pointsBalance,
                         value: '${userStore.points}',
                       ),
                     ),
-                    Expanded(child: _Mini(label: '进行中', value: '$pending')),
-                    Expanded(child: _Mini(label: '已命中', value: '$wins')),
+                    Expanded(child: _Mini(label: AppStrings.inProgress, value: '$pending')),
+                    Expanded(child: _Mini(label: AppStrings.hit, value: '$wins')),
                   ],
                 ),
               ),
@@ -50,8 +51,8 @@ class BetsPage extends StatelessWidget {
                 child: bets.isEmpty
                     ? EmptyState(
                         icon: Icons.emoji_events_outlined,
-                        message: '还没有竞猜记录',
-                        actionLabel: '发起竞猜',
+                        message: AppStrings.noBetsYet,
+                        actionLabel: AppStrings.startNewBet,
                         onAction: () => _showNewBet(context),
                       )
                     : ListView.separated(
@@ -84,7 +85,10 @@ class BetsPage extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    '预测：${b.prediction}  ·  赔率 ${b.odds.toStringAsFixed(2)}',
+                                    AppStrings.predictionWithOdds(
+                                      b.prediction,
+                                      b.odds,
+                                    ),
                                     style: const TextStyle(
                                       fontSize: 13,
                                       color: AppColors.textSecondary,
@@ -94,16 +98,16 @@ class BetsPage extends StatelessWidget {
                                   Row(
                                     children: [
                                       Text(
-                                        '投注 ${b.stake} 积分',
+                                        AppStrings.stakePoints(b.stake),
                                         style: const TextStyle(fontSize: 13),
                                       ),
                                       const Spacer(),
                                       Text(
                                         b.status == 'win'
-                                            ? '赢得 ${b.potentialWin}'
+                                            ? AppStrings.winPoints(b.potentialWin)
                                             : b.status == 'lose'
-                                                ? '未中'
-                                                : '预计可得 ${b.potentialWin}',
+                                                ? AppStrings.notHit
+                                                : AppStrings.expectedWin(b.potentialWin),
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700,
@@ -171,16 +175,16 @@ class BetsPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    '发起竞猜',
+                    AppStrings.startNewBet,
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '可用积分：${userStore.points}',
+                    '${AppStrings.availablePoints}${userStore.points}',
                     style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
                   ),
                   const SizedBox(height: 16),
-                  const Text('选择比赛', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const Text(AppStrings.selectMatch, style: TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -196,13 +200,13 @@ class BetsPage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text('预测：${m.$2} · 赔率 ${m.$3}'),
+                  Text(AppStrings.predictionOdds(m.$2, m.$3)),
                   const SizedBox(height: 12),
                   TextField(
                     controller: stakeCtrl,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: '投注积分',
+                      labelText: AppStrings.stakeInputLabel,
                       filled: true,
                       fillColor: AppColors.bgGrey,
                       border: OutlineInputBorder(
@@ -217,11 +221,11 @@ class BetsPage extends StatelessWidget {
                     onPressed: () {
                       stake = int.tryParse(stakeCtrl.text) ?? 0;
                       if (stake <= 0) {
-                        showAppSnack(ctx, '请输入有效投注积分');
+                        showAppSnack(ctx, AppStrings.invalidStake);
                         return;
                       }
                       if (stake > userStore.points) {
-                        showAppSnack(ctx, '积分不足');
+                        showAppSnack(ctx, AppStrings.insufficientPoints);
                         return;
                       }
                       userStore.addBet(
@@ -231,13 +235,13 @@ class BetsPage extends StatelessWidget {
                         stake: stake,
                       );
                       Navigator.pop(ctx);
-                      showAppSnack(context, '竞猜已提交');
+                      showAppSnack(context, AppStrings.betSubmitted);
                     },
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.hotPink,
                       minimumSize: const Size(double.infinity, 46),
                     ),
-                    child: const Text('确认投注'),
+                    child: const Text(AppStrings.confirmBet),
                   ),
                 ],
               ),
@@ -288,15 +292,15 @@ class _StatusChip extends StatelessWidget {
       case 'win':
         bg = AppColors.accentGreen.withValues(alpha: 0.15);
         fg = const Color(0xFF1B8A2E);
-        label = '已命中';
+        label = AppStrings.hit;
       case 'lose':
         bg = AppColors.hotPink.withValues(alpha: 0.12);
         fg = AppColors.hotPink;
-        label = '未中';
+        label = AppStrings.notHit;
       default:
         bg = AppColors.primaryPurple.withValues(alpha: 0.12);
         fg = AppColors.primaryPurple;
-        label = '进行中';
+        label = AppStrings.inProgress;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

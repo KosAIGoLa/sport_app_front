@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../data/mock_data.dart';
 import '../theme/app_theme.dart';
 import '../widgets/gradient_header.dart';
@@ -19,7 +20,7 @@ class NotificationsPage extends StatelessWidget {
               children: [
                 SizedBox(height: 12),
                 Text(
-                  '通知',
+                  AppStrings.navNotifications,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 18,

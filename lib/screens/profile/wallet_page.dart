@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_strings.dart';
 import '../../data/user_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/profile_scaffold.dart';
@@ -12,7 +13,7 @@ class WalletPage extends StatelessWidget {
       listenable: userStore,
       builder: (context, _) {
         return ProfileScaffold(
-          title: '钱包',
+          title: AppStrings.walletTitle,
           body: ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: [
@@ -25,7 +26,7 @@ class WalletPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('余额（元）', style: TextStyle(color: Colors.white70)),
+                    const Text(AppStrings.balanceLabel, style: TextStyle(color: Colors.white70)),
                     const SizedBox(height: 6),
                     Text(
                       userStore.balance.toStringAsFixed(2),
@@ -37,7 +38,7 @@ class WalletPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '金币：${userStore.coins}',
+                      AppStrings.coinsLabelWallet(userStore.coins),
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.9),
                         fontSize: 14,
@@ -53,7 +54,7 @@ class WalletPage extends StatelessWidget {
                               backgroundColor: Colors.white,
                               foregroundColor: AppColors.primaryPurple,
                             ),
-                            child: const Text('充值'),
+                            child: const Text(AppStrings.recharge),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -64,7 +65,7 @@ class WalletPage extends StatelessWidget {
                               foregroundColor: Colors.white,
                               side: const BorderSide(color: Colors.white70),
                             ),
-                            child: const Text('提现'),
+                            child: const Text(AppStrings.withdraw),
                           ),
                         ),
                       ],
@@ -74,7 +75,7 @@ class WalletPage extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const Text(
-                '金币套餐',
+                AppStrings.coinPackages,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
@@ -87,16 +88,16 @@ class WalletPage extends StatelessWidget {
                 childAspectRatio: 1.05,
                 children: [
                   _CoinPack(coins: 60, price: 6),
-                  _CoinPack(coins: 300, price: 30, tag: '热销'),
+                  _CoinPack(coins: 300, price: 30, tag: AppStrings.hotSale),
                   _CoinPack(coins: 680, price: 68),
-                  _CoinPack(coins: 1280, price: 128, tag: '超值'),
+                  _CoinPack(coins: 1280, price: 128, tag: AppStrings.greatValue),
                   _CoinPack(coins: 3280, price: 328),
                   _CoinPack(coins: 6480, price: 648),
                 ],
               ),
               const SizedBox(height: 20),
               const Text(
-                '交易记录',
+                AppStrings.transactionHistory,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
@@ -136,7 +137,7 @@ class WalletPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                '选择充值金额',
+                AppStrings.selectRechargeAmount,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 16),
@@ -150,7 +151,7 @@ class WalletPage extends StatelessWidget {
                       onPressed: () {
                         userStore.recharge(a);
                         Navigator.pop(ctx);
-                        showAppSnack(context, '充值成功 ¥${a.toStringAsFixed(0)}');
+                        showAppSnack(context, AppStrings.rechargeSuccess(a.toInt()));
                       },
                     ),
                 ],
@@ -168,18 +169,18 @@ class WalletPage extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('提现'),
+        title: const Text(AppStrings.withdrawTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('可提现余额：¥${userStore.balance.toStringAsFixed(2)}'),
+            Text(AppStrings.withdrawableBalance(userStore.balance)),
             const SizedBox(height: 12),
             TextField(
               controller: ctrl,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
-                labelText: '提现金额',
+                labelText: AppStrings.withdrawAmountLabel,
                 prefixText: '¥ ',
               ),
             ),
@@ -188,25 +189,25 @@ class WalletPage extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton(
             onPressed: () {
               final amount = double.tryParse(ctrl.text) ?? 0;
               if (amount <= 0) {
-                showAppSnack(ctx, '请输入有效金额');
+                showAppSnack(ctx, AppStrings.invalidAmount);
                 return;
               }
               if (amount > userStore.balance) {
-                showAppSnack(ctx, '余额不足');
+                showAppSnack(ctx, AppStrings.insufficientBalance);
                 return;
               }
               userStore.withdraw(amount);
               Navigator.pop(ctx);
-              showAppSnack(context, '提现申请已提交 ¥${amount.toStringAsFixed(2)}');
+              showAppSnack(context, AppStrings.withdrawSubmitted(amount));
             },
             style: FilledButton.styleFrom(backgroundColor: AppColors.hotPink),
-            child: const Text('确认'),
+            child: const Text(AppStrings.confirm),
           ),
         ],
       ),
@@ -230,19 +231,22 @@ class _CoinPack extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: () {
           if (userStore.balance < price) {
-            showAppSnack(context, '余额不足，请先充值');
+            showAppSnack(context, AppStrings.rechargeFirst);
             return;
           }
           showConfirmDialog(
             context,
-            title: '购买金币',
-            content: '确认花费 ¥${price.toStringAsFixed(0)} 购买 $coins 金币？',
-            confirmText: '购买',
+            title: AppStrings.buyCoinsTitle,
+            content: AppStrings.buyCoinsConfirm(
+              price.toInt(),
+              coins,
+            ),
+            confirmText: AppStrings.buy,
           ).then((ok) {
             if (ok) {
               userStore.buyCoins(coins, price);
               if (context.mounted) {
-                showAppSnack(context, '购买成功 +$coins 金币');
+                showAppSnack(context, AppStrings.buyCoinsSuccess(coins));
               }
             }
           });

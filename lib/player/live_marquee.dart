@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -169,15 +168,15 @@ class _LiveDanmakuLayerState extends State<LiveDanmakuLayer> {
       if (_active.containsKey(item.id)) continue;
       final lane = item.lane ?? _random.nextInt(widget.lanes);
       _active[item.id] = _ActiveDanmaku(item: item, lane: lane);
-      // Remove after flight
-      Future<void>.delayed(widget.duration, () {
-        if (!mounted) return;
-        _active.remove(item.id);
-        widget.controller.ackDanmaku(item.id);
-        if (mounted) setState(() {});
-      });
     }
     if (mounted) setState(() {});
+  }
+
+  void _onDanmakuComplete(int id) {
+    if (!mounted) return;
+    _active.remove(id);
+    widget.controller.ackDanmaku(id);
+    setState(() {});
   }
 
   @override
@@ -195,8 +194,10 @@ class _LiveDanmakuLayerState extends State<LiveDanmakuLayer> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final h = constraints.maxHeight;
-        final usable =
-            (h - widget.topInset - widget.bottomInset).clamp(48.0, h);
+        final usable = (h - widget.topInset - widget.bottomInset).clamp(
+          48.0,
+          h,
+        );
         final laneH = usable / widget.lanes;
 
         return IgnorePointer(
@@ -215,6 +216,7 @@ class _LiveDanmakuLayerState extends State<LiveDanmakuLayer> {
                     color: f.item.color,
                     highlight: f.item.isHighlight,
                     duration: widget.duration,
+                    onComplete: () => _onDanmakuComplete(f.item.id),
                   ),
                 ),
             ],
@@ -238,12 +240,14 @@ class _DanmakuFly extends StatefulWidget {
     required this.color,
     required this.highlight,
     required this.duration,
+    this.onComplete,
   });
 
   final String text;
   final Color color;
   final bool highlight;
   final Duration duration;
+  final VoidCallback? onComplete;
 
   @override
   State<_DanmakuFly> createState() => _DanmakuFlyState();
@@ -252,12 +256,43 @@ class _DanmakuFly extends StatefulWidget {
 class _DanmakuFlyState extends State<_DanmakuFly>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
+  double _textWidth = 280;
 
   @override
   void initState() {
     super.initState();
+    _measureText();
     _ctrl = AnimationController(vsync: this, duration: widget.duration)
+      ..addStatusListener(_onStatus)
       ..forward();
+  }
+
+  void _measureText() {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: widget.text,
+        style: TextStyle(
+          color: widget.color,
+          fontSize: widget.highlight ? 15 : 14,
+          fontWeight: widget.highlight ? FontWeight.w800 : FontWeight.w700,
+          height: 1.1,
+          shadows: const [
+            Shadow(blurRadius: 6, color: Colors.black87),
+            Shadow(offset: Offset(1, 1), blurRadius: 2, color: Colors.black54),
+          ],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    );
+    painter.layout();
+    _textWidth = painter.size.width;
+    if (_textWidth < 40) _textWidth = 40;
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      widget.onComplete?.call();
+    }
   }
 
   @override
@@ -268,16 +303,14 @@ class _DanmakuFlyState extends State<_DanmakuFly>
 
   @override
   Widget build(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    // Right -> left full pass; travel far enough for the whole text to exit.
+    final travel = w + _textWidth;
     return AnimatedBuilder(
       animation: _ctrl,
       builder: (context, child) {
-        final w = MediaQuery.sizeOf(context).width;
-        // Right → left full pass
-        final dx = w - _ctrl.value * (w + 280);
-        return Transform.translate(
-          offset: Offset(dx, 0),
-          child: child,
-        );
+        final dx = w - _ctrl.value * travel;
+        return Transform.translate(offset: Offset(dx, 0), child: child);
       },
       child: Align(
         alignment: Alignment.centerLeft,
@@ -300,12 +333,15 @@ class _DanmakuFlyState extends State<_DanmakuFly>
             style: TextStyle(
               color: widget.color,
               fontSize: widget.highlight ? 15 : 14,
-              fontWeight:
-                  widget.highlight ? FontWeight.w800 : FontWeight.w700,
+              fontWeight: widget.highlight ? FontWeight.w800 : FontWeight.w700,
               height: 1.1,
               shadows: const [
                 Shadow(blurRadius: 6, color: Colors.black87),
-                Shadow(offset: Offset(1, 1), blurRadius: 2, color: Colors.black54),
+                Shadow(
+                  offset: Offset(1, 1),
+                  blurRadius: 2,
+                  color: Colors.black54,
+                ),
               ],
             ),
           ),
@@ -368,7 +404,8 @@ class _LiveMarqueeTickerState extends State<LiveMarqueeTicker>
     final painter = TextPainter(
       text: TextSpan(
         text: widget.text,
-        style: widget.textStyle ??
+        style:
+            widget.textStyle ??
             const TextStyle(color: Color(0xFFFFD54F), fontSize: 12),
       ),
       maxLines: 1,
@@ -392,7 +429,8 @@ class _LiveMarqueeTickerState extends State<LiveMarqueeTicker>
   @override
   Widget build(BuildContext context) {
     if (widget.text.isEmpty) return SizedBox(height: widget.height);
-    final style = widget.textStyle ??
+    final style =
+        widget.textStyle ??
         const TextStyle(
           color: Color(0xFFFFD54F),
           fontSize: 12,
@@ -417,7 +455,12 @@ class _LiveMarqueeTickerState extends State<LiveMarqueeTicker>
                     child: child,
                   );
                 },
-                child: Text(widget.text, maxLines: 1, softWrap: false, style: style),
+                child: Text(
+                  widget.text,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: style,
+                ),
               ),
             ),
           ),
@@ -452,7 +495,8 @@ class LiveMarqueeOverlay extends StatelessWidget {
             Positioned.fill(
               child: LiveDanmakuLayer(
                 controller: controller,
-                topInset: topInset +
+                topInset:
+                    topInset +
                     (showTicker && controller.tickerEnabled ? 28 : 8),
                 bottomInset: 36,
               ),

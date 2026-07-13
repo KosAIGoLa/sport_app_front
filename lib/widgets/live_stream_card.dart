@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models/live_stream.dart';
 import '../theme/app_theme.dart';
+import 'animated_pulse_icon.dart';
 
 class LiveStreamCard extends StatelessWidget {
-  const LiveStreamCard({
-    super.key,
-    required this.stream,
-    this.onTap,
-  });
+  const LiveStreamCard({super.key, required this.stream, this.onTap});
 
   final LiveStream stream;
   final VoidCallback? onTap;
@@ -83,37 +80,11 @@ class _Thumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c0 = stream.color0;
-    final c1 = stream.color1;
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [c0, c0.withValues(alpha: 0.75)],
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [c1, c1.withValues(alpha: 0.75)],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+        Container(color: c0),
         Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -152,8 +123,10 @@ class _Thumbnail extends StatelessWidget {
                 ),
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 5),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [Color(0xFFFBBF24), Color(0xFFF97316)],
@@ -247,7 +220,7 @@ class _Thumbnail extends StatelessWidget {
                         height: 20,
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: AppColors.fabGradient,
+                          gradient: AppColors.liveGradient,
                         ),
                         child: const Icon(
                           Icons.play_arrow_rounded,
@@ -276,8 +249,8 @@ class _Thumbnail extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.local_fire_department_rounded,
+                  const AnimatedPulseIcon(
+                    icon: Icons.local_fire_department_rounded,
                     size: 14,
                     color: AppColors.fireOrange,
                   ),

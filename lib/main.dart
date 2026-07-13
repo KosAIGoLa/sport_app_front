@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'core/app_strings.dart';
 import 'player/live_player_suite.dart';
 import 'screens/main_shell.dart';
 import 'theme/app_theme.dart';
@@ -26,7 +27,7 @@ class SportApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '体育直播',
+      title: AppStrings.appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: const MainShell(),

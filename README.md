@@ -2,159 +2,140 @@
 
 A modern **Flutter** mobile app for sports live streaming, match schedules, real-time chat rooms, and a full personal center. Built as a UI-complete product demo with mock data, clear navigation, and a shared design system.
 
-## App screenshot
-
 ![Sport Live home screen](./screen/img.png)
 
-> File path: [`screen/img.png`](./screen/img.png)
+---
+
+## Table of contents
+
+1. [Overview](#overview)
+2. [Features](#features)
+3. [Tech stack](#tech-stack)
+4. [Project structure](#project-structure)
+5. [Architecture](#architecture)
+6. [Live player suite](#live-player-suite)
+7. [Getting started](#getting-started)
+8. [Roadmap](#roadmap)
+9. [License](#license)
+10. [Credits](#credits)
+
+---
+
+## Overview
+
+Sport Live is a presentation-first Flutter demo that showcases a complete sports streaming UI:
+
+- Home feed with banners, category tabs, and live stream grid
+- Match schedule and detailed match pages (stats / lives / lineup)
+- Live room with player surface, danmaku, host actions, and chat
+- Personal center with history, tasks, wallet, gifts, and settings
+
+All content is powered by mock data, so the app runs offline without a backend.
 
 ---
 
 ## Features
 
-| Area | Capabilities |
-|------|----------------|
-| **Live** | Home feed, banners, World Cup / Hot filters, “Live now” grid, host + chat room |
-| **Schedule** | Date strip, sport chips (Football / Basketball / Esports), match cards |
-| **Matches** | League filters, match list → match detail (Stats / Lives / Lineup) |
-| **Live room** | Player, danmaku, follow / share / check-in / gifts, plaza chat, private chat |
-| **Match detail** | Scoreboard, technical stats, event timeline, related streams, formation pitch |
-| **Profile** | History, favorites, gifts, daily tasks, betting, wallet, settings, help |
-| **Community & Alerts** | Feed cards, notification list |
+| Module | What it does |
+|--------|--------------|
+| **Live home** | Carousel banners, World Cup / Hot nav, category filters, “Live now” grid |
+| **Schedule** | Date strip, sport chips, match score cards |
+| **Matches** | League filters, match list, match detail with stats / lives / lineup |
+| **Live room** | Video area, danmaku, follow / share / gifts / check-in, chat tabs |
+| **Match detail** | Scoreboard, technical stats grid, event timeline, related streams, formation pitch |
+| **Profile** | Edit profile, history, favorites, gifts, daily tasks, bets, wallet, settings, help |
+| **Community & notifications** | Feed cards, notification list |
 
 ---
 
-## Architecture
+## Tech stack
 
-### High-level overview
+| Layer | Choice |
+|-------|--------|
+| Framework | Flutter 3.x (Material 3) |
+| Language | Dart 3 |
+| State management | `ChangeNotifier` + `ListenableBuilder` |
+| Design system | `AppColors`, `AppRadius`, `AppShadows`, `AppTheme.light` |
+| Video player | 西瓜播放器 (xgplayer) — FLV + HLS/m3u8 + danmaku via WebView |
+| Backend | Mock only (no network required) |
+| Platforms | Android / iOS / Web / Desktop |
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│                         main.dart                           │
-│              Theme · System UI · SportApp                   │
-└────────────────────────────┬────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────┐
-│                       MainShell                             │
-│         IndexedStack + Bottom Navigation (5 tabs)           │
-│   Live │ Matches │ Notifications │ Community │ Profile      │
-└───────┬─────────┬──────────┬───────────┬──────────┬─────────┘
-        │         │          │           │          │
-        ▼         ▼          ▼           ▼          ▼
-   LivePage  MatchesPage  Notifs    Community   ProfilePage
-        │         │                                    │
-        │         └──────────► MatchDetailPage         │
-        │                           │                  │
-        ├─ ScheduleView ───────────►│                  │
-        ├─ LiveStreamCard ─────────► LiveDetailPage    │
-        └─ World Cup / upcoming ───► MatchDetailPage   │
-                                                       │
-                              Profile sub-pages ◄──────┘
-                     (wallet, tasks, history, settings…)
-```
+---
 
-### Layering
+## Project structure
 
 ```text
 lib/
 ├── main.dart                 # App entry, system chrome, MaterialApp
 ├── theme/
 │   └── app_theme.dart        # Design tokens: colors, radii, shadows, ThemeData
-├── models/
-│   └── live_stream.dart      # StreamCategory, LiveStream domain model
+├── models/                   # Domain models (LiveStream, ScheduleMatch, etc.)
 ├── data/
 │   ├── mock_data.dart        # Streams, schedule, banners, notifications
-│   └── user_store.dart       # Global ChangeNotifier (profile, coins, tasks…)
+│   └── user_store.dart       # Global ChangeNotifier for profile state
 ├── screens/                  # Full-page UI + navigation
-│   ├── main_shell.dart       # Tab shell
-│   ├── live_page.dart        # Home: recommend / schedule / categories
-│   ├── live_detail_page.dart # Live room (host + chat)
-│   ├── match_detail_page.dart# Match detail (stats / lives / lineup)
+│   ├── main_shell.dart       # Bottom navigation shell
+│   ├── live_page.dart        # Home / schedule / categories
+│   ├── live_detail_page.dart # Live room
+│   ├── match_detail_page.dart# Match detail
 │   ├── matches_page.dart     # Bottom-nav “Matches” list
 │   ├── notifications_page.dart
 │   ├── community_page.dart
 │   ├── profile_page.dart
 │   ├── today_matches_page.dart
-│   └── profile/              # Profile feature pages
-└── widgets/                  # Reusable UI building blocks
-    ├── live_stream_card.dart
-    ├── schedule_view.dart
-    ├── home_banner.dart
-    ├── home_quick_nav.dart
-    ├── gradient_header.dart
-    └── …
+│   └── profile/              # Profile feature sub-pages
+├── widgets/                  # Reusable UI building blocks
+│   ├── live_stream_card.dart
+│   ├── schedule_view.dart
+│   ├── home_banner.dart
+│   ├── home_quick_nav.dart
+│   ├── gradient_header.dart
+│   └── …
+└── player/                   # Live player suite (xgplayer + danmaku)
 ```
 
-### Design principles
+---
 
-| Principle | Implementation |
-|-----------|----------------|
-| **Presentation-first** | Screens compose widgets; no remote API yet |
-| **Single app state** | `userStore` (`ChangeNotifier`) for profile, wallet, follow, tasks, reserves |
-| **Mock-driven content** | `MockData` supplies streams, fixtures, banners |
-| **Shared design system** | `AppColors`, `AppRadius`, `AppShadows`, `AppTheme.light` |
-| **Navigation by feature** | Live cards → live room; schedule / match lists → match detail |
+## Architecture
+
+### High-level flow
+
+```text
+main.dart
+    │
+    ▼
+MainShell ── Bottom navigation (5 tabs)
+    │
+    ├── LivePage ────────► LiveDetailPage
+    │        │
+    │        └───────────► MatchDetailPage
+    │
+    ├── MatchesPage ─────► MatchDetailPage
+    │
+    ├── NotificationsPage
+    │
+    ├── CommunityPage
+    │
+    └── ProfilePage ─────► Profile sub-pages
+```
 
 ### State management
 
-```text
-                    ┌──────────────────┐
-                    │    userStore     │
-                    │  ChangeNotifier  │
-                    └────────┬─────────┘
-           ┌─────────────────┼─────────────────┐
-           ▼                 ▼                 ▼
-    ListenableBuilder  Profile pages     Live room actions
-    (reactive UI)      (tasks, wallet)   (follow, gift, chat tasks)
-```
-
-- **Local UI state**: `StatefulWidget` / `setState` (tabs, filters, chat list, player controls).
-- **Cross-screen state**: `userStore` (points, coins, following, history, favorites, match reservations, daily tasks).
-- **Static content**: `MockData` (immutable-ish lists for demos).
+- **Local UI state**: `StatefulWidget` / `setState` for tabs, filters, chat lists, player controls.
+- **Cross-screen state**: `userStore` (`ChangeNotifier`) manages points, coins, following, history, favorites, match reservations, and daily tasks.
+- **Static content**: `MockData` provides immutable lists for demos.
 
 ### Navigation map
 
 | User action | Destination |
 |-------------|-------------|
-| Tap **Live now** card (home) | `LiveDetailPage` — host + chat room |
-| Tap **Schedule** match card | `MatchDetailPage` — stats / lives / lineup |
-| Tap **Matches** list item | `MatchDetailPage` |
-| Tap **World Cup** / upcoming fixture card | `MatchDetailPage` |
+| Tap **Live now** card | `LiveDetailPage` — host + chat room |
+| Tap **Schedule** / **Matches** item | `MatchDetailPage` — stats / lives / lineup |
+| Tap **World Cup** or upcoming fixture | `MatchDetailPage` |
 | Match detail → **Lives** tab → stream | `LiveDetailPage` |
-| Profile menu items | Profile sub-pages (`screens/profile/*`) |
+| Profile menu items | `screens/profile/*` sub-pages |
 
-### Key modules
-
-#### 1. Live home (`LivePage`)
-
-- Top categories: Schedule · Recommend · Hosts · Football · Basketball · Esports · Blockchain  
-- **Recommend**: gradient header, carousel banner, World Cup / Hot nav, fixture cards, “Live now” grid  
-- **Schedule**: light header, date bar, sport chips, score cards (`ScheduleView`)  
-- Other categories: filter chips + stream grid  
-
-#### 2. Live room (`LiveDetailPage`)
-
-- Video area with score, stats bar, optional host PiP, danmaku  
-- Host actions: follow, share, check-in, gifts, sound tips  
-- Tabs: Plaza · Private chat · Groups · Events · Match status · Rankings · Previews  
-- Bottom input: emoji, text, send  
-
-#### 3. Match detail (`MatchDetailPage`)
-
-- Stadium-style header with teams and score  
-- **Stats**: half scores, technical grid, event timeline / table / preview  
-- **Lives**: this match’s hosts + more streams  
-- **Lineup**: pitch + formation dots (or “TBD”)  
-
-#### 4. Profile (`ProfilePage` + sub-pages)
-
-- Edit profile, settings, follow/fans, points  
-- Watch history, favorites, gifts  
-- Daily tasks, bets, wallet  
-- Help & about  
-
-### Data model (simplified)
+### Key domain models
 
 ```text
 LiveStream
@@ -175,54 +156,41 @@ UserStore
   settings
 ```
 
-### Tech stack
+---
 
-| Item | Choice |
-|------|--------|
-| Framework | Flutter 3.x (Material 3) |
-| Language | Dart 3 |
-| State | `ChangeNotifier` + `ListenableBuilder` |
-| Player | **西瓜播放器 (xgplayer)** — FLV + HLS/m3u8 + **danmaku**（WebView 宿主） |
-| Backend | Mock only (no network required) |
-| Platforms | Android / iOS / Web / Desktop (Flutter multi-platform) |
+## Live player suite
 
-### Live player suite (`lib/player/`)
+Located in `lib/player/`:
 
 | File | Role |
 |------|------|
 | `live_source.dart` | `LiveSource` model: FLV / HLS / progressive |
-| `live_player_engine.dart` | 西瓜 xgplayer WebView 引擎 + JS bridge |
-| `live_player_view.dart` | WebView 表面 + **danmaku** + 重试 / 协议角标 |
+| `live_player_engine.dart` | xgplayer WebView engine + JS bridge |
+| `live_player_view.dart` | Player surface + danmaku + retry / protocol badges |
 | `live_marquee.dart` | Danmaku layer + controller (`pushDanmaku`) |
 | `stream_url_resolver.dart` | Maps `LiveStream` → FLV/HLS URLs |
 | `live_player_suite.dart` | Public exports |
-| `assets/player/xg_host.html` | xgplayer + flv/hls 插件宿主页 |
+| `assets/player/xg_host.html` | xgplayer host page with flv/hls plugins |
 
-**Usage (production):**
+### Usage
 
 ```dart
-// HTTP-FLV live
-LiveSource.flvLive(flvUrl: 'https://cdn.example.com/live.flv');
+// Init once in main()
+await LivePlayerSuite.ensureInitialized();
 
-// Encrypted live m3u8 (AES via playlist when CDN supports)
-LiveSource.encryptedHls(
+// HTTP-FLV live
+final flv = LiveSource.flvLive(flvUrl: 'https://cdn.example.com/live.flv');
+
+// Encrypted HLS
+final hls = LiveSource.encryptedHls(
   m3u8Url: 'https://cdn.example.com/live/index.m3u8',
   headers: {'Authorization': 'Bearer <token>'},
 );
 
-// Or set on model:
-LiveStream(..., flvUrl: '...', hlsUrl: '...', playHeaders: {...});
-
-// Danmaku on the player surface:
+// Player surface + danmaku
 final key = GlobalKey<LivePlayerViewState>();
 LivePlayerView(key: key, source: hls, enableDanmaku: true);
 key.currentState?.pushDanmaku('冲冲冲', highlight: true);
-```
-
-Init once in `main()`:
-
-```dart
-await LivePlayerSuite.ensureInitialized();
 ```
 
 ---
@@ -234,7 +202,7 @@ await LivePlayerSuite.ensureInitialized();
 - Flutter SDK **3.12+** (see `pubspec.yaml` `environment.sdk`)
 - Xcode (iOS/macOS) or Android Studio / SDK (Android)
 
-### Install & run
+### Install and run
 
 ```bash
 cd sport
@@ -242,14 +210,14 @@ flutter pub get
 flutter run
 ```
 
-### Test & analyze
+### Quality checks
 
 ```bash
 flutter analyze
 flutter test
 ```
 
-### Project scripts (common)
+### Common scripts
 
 ```bash
 # List devices
@@ -258,33 +226,19 @@ flutter devices
 # Run on a specific device
 flutter run -d <deviceId>
 
-# Release APK (Android)
+# Build release APK
 flutter build apk --release
 ```
 
 ---
 
-## Folder reference
+## Roadmap
 
-```text
-sport/
-├── lib/                 # Application source
-├── screen/              # UI screenshots for docs
-├── test/                # Widget tests
-├── android/ ios/ …      # Platform runners
-├── pubspec.yaml
-└── README.md
-```
-
----
-
-## Roadmap (optional next steps)
-
-- [ ] Real HLS / flv player integration  
-- [ ] REST / WebSocket APIs for live lists and chat  
-- [ ] Auth (login / token)  
-- [ ] Push notifications for reserved matches  
-- [ ] Localization (EN / ZH)  
+- [ ] Real HLS / FLV player integration
+- [ ] REST / WebSocket APIs for live lists and chat
+- [ ] Authentication (login / token)
+- [ ] Push notifications for reserved matches
+- [ ] Localization (EN / ZH)
 
 ---
 

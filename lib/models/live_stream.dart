@@ -1,35 +1,7 @@
 import 'package:flutter/material.dart';
 
-enum StreamCategory {
-  schedule,
-  recommend,
-  host,
-  football,
-  basketball,
-  esports,
-  blockchain,
-}
-
-extension StreamCategoryX on StreamCategory {
-  String get label {
-    switch (this) {
-      case StreamCategory.schedule:
-        return '赛程';
-      case StreamCategory.recommend:
-        return '推荐';
-      case StreamCategory.host:
-        return '主播';
-      case StreamCategory.football:
-        return '足球';
-      case StreamCategory.basketball:
-        return '篮球';
-      case StreamCategory.esports:
-        return '电竞';
-      case StreamCategory.blockchain:
-        return '区块链';
-    }
-  }
-}
+import '../core/app_enums.dart';
+export '../core/app_enums.dart';
 
 class LiveStream {
   const LiveStream({
@@ -97,4 +69,10 @@ class LiveStream {
     }
     return '$viewers';
   }
+
+  /// Whether this stream is related to the World Cup.
+  bool get isWorldCup =>
+      (tag != null && tag!.contains('世界杯')) ||
+      subtitle.contains('世界杯') ||
+      chipLabel.contains('世界杯');
 }

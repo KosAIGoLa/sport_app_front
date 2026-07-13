@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../theme/app_theme.dart';
 
 class DailyTaskFab extends StatelessWidget {
@@ -36,7 +37,7 @@ class DailyTaskFab extends StatelessWidget {
                 Icon(Icons.assignment_outlined, color: Colors.white, size: 20),
                 SizedBox(height: 1),
                 Text(
-                  '每日任务',
+                  AppStrings.dailyTasks,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 9,

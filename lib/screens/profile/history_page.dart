@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_strings.dart';
 import '../../data/user_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/profile_scaffold.dart';
@@ -10,10 +11,10 @@ class HistoryPage extends StatelessWidget {
   String _formatTime(DateTime t) {
     final now = DateTime.now();
     final diff = now.difference(t);
-    if (diff.inMinutes < 60) return '${diff.inMinutes} 分钟前';
-    if (diff.inHours < 24) return '${diff.inHours} 小时前';
-    if (diff.inDays == 1) return '昨天';
-    return '${diff.inDays} 天前';
+    if (diff.inMinutes < 60) return AppStrings.minutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return AppStrings.hoursAgo(diff.inHours);
+    if (diff.inDays == 1) return AppStrings.yesterday;
+    return AppStrings.daysAgo(diff.inDays);
   }
 
   @override
@@ -23,30 +24,33 @@ class HistoryPage extends StatelessWidget {
       builder: (context, _) {
         final list = userStore.history;
         return ProfileScaffold(
-          title: '观看历史',
+          title: AppStrings.watchHistory,
           actions: [
             if (list.isNotEmpty)
               TextButton(
                 onPressed: () async {
                   final ok = await showConfirmDialog(
                     context,
-                    title: '清空历史',
-                    content: '确定清空全部观看记录吗？',
-                    confirmText: '清空',
+                    title: AppStrings.clearHistory,
+                    content: AppStrings.clearHistoryConfirm,
+                    confirmText: AppStrings.clear,
                   );
                   if (!context.mounted) return;
                   if (ok) {
                     userStore.clearHistory();
-                    showAppSnack(context, '观看历史已清空');
+                    showAppSnack(context, AppStrings.historyCleared);
                   }
                 },
-                child: const Text('清空', style: TextStyle(color: Colors.white)),
+                child: const Text(
+                  AppStrings.clear,
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
           ],
           body: list.isEmpty
               ? const EmptyState(
                   icon: Icons.history,
-                  message: '暂无观看记录',
+                  message: AppStrings.noHistory,
                 )
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
@@ -56,9 +60,10 @@ class HistoryPage extends StatelessWidget {
                     final record = list[index];
                     final s = record.stream;
                     final c0 = s.color0;
-                    final c1 = s.color1;
                     return Dismissible(
-                      key: ValueKey('${s.id}_${record.watchedAt.millisecondsSinceEpoch}'),
+                      key: ValueKey(
+                        '${s.id}_${record.watchedAt.millisecondsSinceEpoch}',
+                      ),
                       direction: DismissDirection.endToStart,
                       background: Container(
                         alignment: Alignment.centerRight,
@@ -71,7 +76,7 @@ class HistoryPage extends StatelessWidget {
                       ),
                       onDismissed: (_) {
                         userStore.removeHistory(record);
-                        showAppSnack(context, '已删除记录');
+                        showAppSnack(context, AppStrings.recordDeleted);
                       },
                       child: Material(
                         color: Colors.white,
@@ -95,7 +100,7 @@ class HistoryPage extends StatelessWidget {
                                   height: 60,
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8),
-                                    gradient: LinearGradient(colors: [c0, c1]),
+                                    color: c0,
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(
@@ -112,13 +117,16 @@ class HistoryPage extends StatelessWidget {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         s.title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontWeight: FontWeight.w600),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
@@ -139,7 +147,10 @@ class HistoryPage extends StatelessWidget {
                                     ],
                                   ),
                                 ),
-                                const Icon(Icons.chevron_right, color: AppColors.tabInactive),
+                                const Icon(
+                                  Icons.chevron_right,
+                                  color: AppColors.tabInactive,
+                                ),
                               ],
                             ),
                           ),

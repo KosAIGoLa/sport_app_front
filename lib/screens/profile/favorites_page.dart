@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_strings.dart';
 import '../../data/user_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/live_stream_card.dart';
@@ -15,11 +16,11 @@ class FavoritesPage extends StatelessWidget {
       builder: (context, _) {
         final list = userStore.favorites;
         return ProfileScaffold(
-          title: '我的收藏 (${list.length})',
+          title: AppStrings.myFavoritesTitle(list.length),
           body: list.isEmpty
               ? const EmptyState(
                   icon: Icons.favorite_border,
-                  message: '还没有收藏的直播',
+                  message: AppStrings.noFavoritesYet,
                 )
               : GridView.builder(
                   padding: const EdgeInsets.fromLTRB(10, 10, 10, 24),
@@ -51,7 +52,7 @@ class FavoritesPage extends StatelessWidget {
                           child: GestureDetector(
                             onTap: () {
                               userStore.removeFavorite(stream);
-                              showAppSnack(context, '已取消收藏');
+                              showAppSnack(context, AppStrings.favoriteRemoved);
                             },
                             child: Container(
                               padding: const EdgeInsets.all(6),

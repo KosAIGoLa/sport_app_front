@@ -48,6 +48,8 @@ dev_dependencies:
   # activated in the `analysis_options.yaml` file located at the root of your
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.3.5
   flutter_lints: ^6.0.0
 
 # For information on the generic Dart part of this file, see the
@@ -63,6 +65,7 @@ flutter:
 
   assets:
     - assets/player/xg_host.html
+    - assets/icon/logo.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
@@ -89,3 +92,25 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# -----------------------------------------------------------------------------
+# App launcher icon configuration
+# -----------------------------------------------------------------------------
+flutter_launcher_icons:
+  image_path: "assets/icon/logo.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  min_sdk_android: 21
+
+# -----------------------------------------------------------------------------
+# Splash screen configuration
+# -----------------------------------------------------------------------------
+flutter_native_splash:
+  color: "#EFF6FF"
+  image: "assets/icon/logo.png"
+  android: true
+  ios: true
+  android_12:
+    image: "assets/icon/logo.png"
+    color: "#EFF6FF"

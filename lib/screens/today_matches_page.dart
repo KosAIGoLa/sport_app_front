@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../core/app_enums.dart';
+import '../core/app_strings.dart';
 import '../data/mock_data.dart';
 import '../data/user_store.dart';
 import '../theme/app_theme.dart';
@@ -14,7 +16,7 @@ class TodayMatchesPage extends StatelessWidget {
     final live = MockData.schedules.where((s) => s.isLive).toList();
 
     return ProfileScaffold(
-      title: '今日赛事',
+      title: AppStrings.todayMatches,
       body: ListenableBuilder(
         listenable: userStore,
         builder: (context, _) {
@@ -23,7 +25,7 @@ class TodayMatchesPage extends StatelessWidget {
             children: [
               if (live.isNotEmpty) ...[
                 const Text(
-                  '正在进行',
+                  AppStrings.inProgressTitle,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
@@ -32,7 +34,7 @@ class TodayMatchesPage extends StatelessWidget {
                 const SizedBox(height: 16),
               ],
               const Text(
-                '即将开始 / 可预约',
+                AppStrings.upcomingAndBooking,
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
@@ -69,7 +71,11 @@ class _LiveMatchTile extends StatelessWidget {
               : ScheduleMatch(
                   id: 'today_${item.home}',
                   dayId: 'today',
-                  sport: '足球',
+                  sport: item.isBasketball
+                      ? SportType.basketball
+                      : item.isEsports
+                          ? SportType.esports
+                          : SportType.football,
                   time: item.time.contains(' ')
                       ? item.time.split(' ').last
                       : item.time,
@@ -105,7 +111,7 @@ class _LiveMatchTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: const Text(
-                  '直播中',
+                  AppStrings.liveNowShort,
                   style: TextStyle(
                     color: AppColors.hotPink,
                     fontSize: 11,
@@ -131,11 +137,11 @@ class _UpcomingTile extends StatelessWidget {
     return ScheduleMatch(
       id: match.id,
       dayId: 'today',
-      sport: match.league.contains('NBA')
-          ? '篮球'
-          : match.league.contains('电竞')
-              ? '电竞'
-              : '足球',
+      sport: match.isNba
+          ? SportType.basketball
+          : match.isEsports
+              ? SportType.esports
+              : SportType.football,
       time: match.time,
       league: match.league,
       home: match.home,
@@ -199,7 +205,7 @@ class _UpcomingTile extends StatelessWidget {
                   final now = userStore.toggleMatchReserve(match.id);
                   showAppSnack(
                     context,
-                    now ? '预约成功，开赛前将提醒你' : '已取消预约',
+                    now ? AppStrings.reserveSuccess : AppStrings.cancelReservation,
                   );
                 },
                 style: FilledButton.styleFrom(
@@ -208,7 +214,7 @@ class _UpcomingTile extends StatelessWidget {
                   minimumSize: const Size(0, 34),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
-                child: Text(reserved ? '已预约' : '预约'),
+                child: Text(reserved ? AppStrings.reservedFull : AppStrings.reserve),
               ),
             ],
           ),

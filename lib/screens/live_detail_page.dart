@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../core/app_strings.dart';
 import '../data/user_store.dart';
 import '../models/live_stream.dart';
 import '../player/live_player_suite.dart';
@@ -71,7 +72,7 @@ class _LiveDetailPageState extends State<LiveDetailPage>
   bool _danmakuOn = true;
   bool _checkedIn = false;
   bool _pipVisible = true;
-  String _quality = '高清';
+  String _quality = AppStrings.qualityHD;
   int _tab = 0;
   int _unreadPrivate = 3;
   int _giftAnimKey = 0;
@@ -98,13 +99,13 @@ class _LiveDetailPageState extends State<LiveDetailPage>
   late final AnimationController _marqueeCtrl;
 
   static const _tabs = [
-    '广场',
-    '主播私聊',
-    '群组',
-    '活动',
-    '赛况',
-    '排行榜',
-    '直播预告',
+    AppStrings.square,
+    AppStrings.hostPrivateChat,
+    AppStrings.groupChat,
+    AppStrings.activity,
+    AppStrings.matchSituationTab,
+    AppStrings.leaderboard,
+    AppStrings.livePreview,
   ];
 
   static const _gifts = [
@@ -176,14 +177,14 @@ class _LiveDetailPageState extends State<LiveDetailPage>
 
     _messages = [
       _ChatMsg(
-        user: '系统',
-        text: '欢迎 ${userStore.profile.nickname} 进入直播间',
+        user: AppStrings.system,
+        text: AppStrings.welcomeToRoom(userStore.profile.nickname),
         isWelcome: true,
         level: 1,
       ),
       _ChatMsg(
         user: '用户8843',
-        text: '进入直播间',
+        text: AppStrings.enterRoom,
         isWelcome: true,
         level: 1,
       ),
@@ -314,26 +315,26 @@ class _LiveDetailPageState extends State<LiveDetailPage>
     if (_following) {
       showConfirmDialog(
         context,
-        title: '取消关注',
-        content: '确定取消关注 ${stream.hostName} 吗？',
-        confirmText: '取消关注',
+        title: AppStrings.unfollow,
+        content: AppStrings.unfollowConfirm(stream.hostName),
+        confirmText: AppStrings.unfollow,
       ).then((ok) {
         if (!ok || !mounted) return;
         userStore.unfollowHost(stream.hostName);
         setState(() => _following = false);
-        showAppSnack(context, '已取消关注');
+        showAppSnack(context, AppStrings.unfollowed);
       });
     } else {
       userStore.followHost(stream.hostName, subtitle: stream.subtitle);
       setState(() => _following = true);
       _appendChat(
         _ChatMsg(
-          user: '系统',
-          text: '你关注了主播 ${stream.hostName}',
+          user: AppStrings.system,
+          text: AppStrings.followSystemMsg(stream.hostName),
           isSystem: true,
         ),
       );
-      showAppSnack(context, '关注成功');
+      showAppSnack(context, AppStrings.followSuccess);
     }
   }
 
@@ -351,22 +352,25 @@ class _LiveDetailPageState extends State<LiveDetailPage>
             children: [
               const Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('分享直播', style: TextStyle(fontWeight: FontWeight.w700)),
+                child: Text(
+                  AppStrings.shareLive,
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
               ListTile(
                 leading: const Icon(Icons.link),
-                title: const Text('复制链接'),
-                onTap: () => Navigator.pop(ctx, '复制链接'),
+                title: const Text(AppStrings.copyLink),
+                onTap: () => Navigator.pop(ctx, AppStrings.copyLink),
               ),
               ListTile(
                 leading: const Icon(Icons.chat),
-                title: const Text('微信好友'),
-                onTap: () => Navigator.pop(ctx, '微信'),
+                title: const Text(AppStrings.weChatFriend),
+                onTap: () => Navigator.pop(ctx, AppStrings.weChat),
               ),
               ListTile(
                 leading: const Icon(Icons.camera),
-                title: const Text('朋友圈'),
-                onTap: () => Navigator.pop(ctx, '朋友圈'),
+                title: const Text(AppStrings.moments),
+                onTap: () => Navigator.pop(ctx, AppStrings.momentsResult),
               ),
               const SizedBox(height: 8),
             ],
@@ -375,21 +379,21 @@ class _LiveDetailPageState extends State<LiveDetailPage>
       },
     );
     if (!mounted || result == null) return;
-    if (result == '复制链接') {
+    if (result == AppStrings.copyLink) {
       await Clipboard.setData(
         ClipboardData(text: 'https://sport.demo/live/${stream.id}'),
       );
       if (!mounted) return;
-      showAppSnack(context, '链接已复制');
+      showAppSnack(context, AppStrings.linkCopied);
     } else {
-      showAppSnack(context, '已分享到$result（演示）');
+      showAppSnack(context, AppStrings.sharedTo(result));
     }
     userStore.onLiveShared();
   }
 
   void _checkIn() {
     if (_checkedIn) {
-      showAppSnack(context, '今日已签到');
+      showAppSnack(context, AppStrings.checkedInToday);
       return;
     }
     setState(() => _checkedIn = true);
@@ -399,9 +403,13 @@ class _LiveDetailPageState extends State<LiveDetailPage>
       userStore.claimTask(task);
     }
     _appendChat(
-      _ChatMsg(user: '系统', text: '签到成功，积分 +10', isSystem: true),
+      _ChatMsg(
+        user: AppStrings.system,
+        text: AppStrings.checkInSuccessPoints,
+        isSystem: true,
+      ),
     );
-    showAppSnack(context, '签到成功 +10 积分');
+    showAppSnack(context, AppStrings.checkInSuccess);
   }
 
   void _showGiftPanel() {
@@ -428,7 +436,7 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                     Row(
                       children: [
                         const Text(
-                          '送礼物',
+                          AppStrings.sendGift,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -439,7 +447,7 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                         ListenableBuilder(
                           listenable: userStore,
                           builder: (_, _) => Text(
-                            '金币 ${userStore.coins}',
+                            AppStrings.coinsLabel(userStore.coins),
                             style: const TextStyle(
                               color: Color(0xFFFFB300),
                               fontWeight: FontWeight.w600,
@@ -529,7 +537,7 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                               count: count,
                             );
                             if (!ok) {
-                              showAppSnack(ctx, '金币不足，请先充值');
+                              showAppSnack(ctx, AppStrings.insufficientCoins);
                               return;
                             }
                             Navigator.pop(ctx);
@@ -541,18 +549,21 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                             _appendChat(
                               _ChatMsg(
                                 user: userStore.profile.nickname,
-                                text: '送出了 ${gift.name} x$count',
+                                text: AppStrings.sentGift(gift.name, count),
                                 isSelf: true,
                                 isGift: true,
                                 level: 3,
                               ),
                             );
-                            showAppSnack(context, '赠送成功 -$total 币');
+                            showAppSnack(
+                              context,
+                              AppStrings.giftSuccess(total),
+                            );
                           },
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.hotPink,
                           ),
-                          child: Text('赠送 $total'),
+                          child: Text(AppStrings.sendGiftButton(total)),
                         ),
                       ],
                     ),
@@ -617,17 +628,21 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                   _favorited ? Icons.favorite : Icons.favorite_border,
                   color: AppColors.hotPink,
                 ),
-                title: Text(_favorited ? '取消收藏' : '收藏'),
+                title: Text(
+                    _favorited ? AppStrings.unfavorite : AppStrings.favorite),
                 onTap: () {
                   Navigator.pop(ctx);
                   userStore.toggleFavorite(stream);
                   setState(() => _favorited = userStore.isFavorite(stream.id));
-                  showAppSnack(context, _favorited ? '已收藏' : '已取消收藏');
+                  showAppSnack(
+                    context,
+                    _favorited ? AppStrings.favorited : AppStrings.unfavorited,
+                  );
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.high_quality),
-                title: Text('清晰度（$_quality）'),
+                title: Text(AppStrings.qualityCurrent(_quality)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickQuality();
@@ -635,7 +650,8 @@ class _LiveDetailPageState extends State<LiveDetailPage>
               ),
               ListTile(
                 leading: Icon(_danmakuOn ? Icons.subtitles : Icons.subtitles_off),
-                title: Text(_danmakuOn ? '关闭弹幕' : '开启弹幕'),
+                title: Text(
+                    _danmakuOn ? AppStrings.danmakuOff : AppStrings.danmakuOn),
                 onTap: () {
                   Navigator.pop(ctx);
                   setState(() => _danmakuOn = !_danmakuOn);
@@ -643,13 +659,16 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                   _playerKey.currentState?.setDanmakuEnabled(_danmakuOn);
                   showAppSnack(
                     context,
-                    _danmakuOn ? '弹幕已开启' : '弹幕已关闭',
+                    _danmakuOn
+                        ? AppStrings.danmakuEnabled
+                        : AppStrings.danmakuDisabled,
                   );
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.picture_in_picture_alt),
-                title: Text(_pipVisible ? '隐藏主播小窗' : '显示主播小窗'),
+                title: Text(
+                    _pipVisible ? AppStrings.hidePip : AppStrings.showPip),
                 onTap: () {
                   Navigator.pop(ctx);
                   setState(() => _pipVisible = !_pipVisible);
@@ -657,10 +676,10 @@ class _LiveDetailPageState extends State<LiveDetailPage>
               ),
               ListTile(
                 leading: const Icon(Icons.flag_outlined),
-                title: const Text('举报'),
+                title: const Text(AppStrings.report),
                 onTap: () {
                   Navigator.pop(ctx);
-                  showAppSnack(context, '举报已提交');
+                  showAppSnack(context, AppStrings.reportSubmitted);
                 },
               ),
             ],
@@ -704,7 +723,7 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '线路 / 协议',
+                    AppStrings.routeProtocol,
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                   ),
                 ),
@@ -726,10 +745,10 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                   ),
                   subtitle: Text(
                     _playSources[i].isFlv
-                        ? 'HTTP-FLV 低延迟'
+                        ? AppStrings.flvLowLatency
                         : _playSources[i].encryption == HlsEncryption.aes128
-                            ? 'HLS 加密直播 (AES)'
-                            : 'HLS / m3u8',
+                            ? AppStrings.hlsEncrypted
+                            : AppStrings.hlsStandard,
                     style: const TextStyle(fontSize: 12),
                   ),
                   trailing: i == _sourceIndex
@@ -743,13 +762,20 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                     );
                     showAppSnack(
                       context,
-                      '已切换至 ${_playSources[i].resolvedProtocol.name.toUpperCase()}',
+                      AppStrings.switchedTo(
+                        _playSources[i].resolvedProtocol.name.toUpperCase(),
+                      ),
                     );
                   },
                 ),
               const Divider(height: 1),
               // Soft quality labels (for multi-bitrate playlists later)
-              for (final q in ['流畅', '标清', '高清', '超清'])
+              for (final q in [
+                AppStrings.qualitySmooth,
+                AppStrings.qualitySD,
+                AppStrings.qualityHD,
+                AppStrings.qualityUHD,
+              ])
                 ListTile(
                   title: Text(
                     q,
@@ -765,7 +791,7 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                     Navigator.pop(ctx);
                     setState(() => _quality = q);
                     // Multi-bitrate: swap URL query e.g. ?qn=...
-                    showAppSnack(context, '清晰度：$q（多码率时切换 CDN 档位）');
+                    showAppSnack(context, AppStrings.qualitySwitched(q));
                   },
                 ),
             ],
@@ -815,7 +841,7 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                   },
                   onError: (e) {
                     if (!mounted) return;
-                    showAppSnack(context, '播放异常：$e');
+                    showAppSnack(context, AppStrings.playbackError(e.toString()));
                   },
                 ),
                 // Soft gradient for HUD readability
@@ -920,7 +946,7 @@ class _LiveDetailPageState extends State<LiveDetailPage>
                               Icon(_lastGiftIcon, color: AppColors.fireOrange),
                               const SizedBox(width: 6),
                               Text(
-                                '送出 $_lastGiftName',
+                                AppStrings.sentGiftAnimation(_lastGiftName!),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 12,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_strings.dart';
 import '../../data/user_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/profile_scaffold.dart';
@@ -16,7 +17,7 @@ class DailyTasksPage extends StatelessWidget {
         final totalReward = tasks.fold<int>(0, (s, t) => s + t.reward);
 
         return ProfileScaffold(
-          title: '每日任务',
+          title: AppStrings.dailyTasks,
           body: Column(
             children: [
               Container(
@@ -31,12 +32,12 @@ class DailyTasksPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      '今日进度',
+                      AppStrings.dailyTasksProgress,
                       style: TextStyle(color: Colors.white70, fontSize: 13),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '$claimed / ${tasks.length} 已领取',
+                      AppStrings.tasksClaimed(claimed, tasks.length),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 22,
@@ -45,7 +46,7 @@ class DailyTasksPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '全部完成可领 $totalReward 积分 · 当前 ${userStore.points} 分',
+                      AppStrings.allTasksReward(totalReward, userStore.points),
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 12,
@@ -100,7 +101,7 @@ class DailyTasksPage extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
-                                    '+${task.reward} 积分',
+                                    AppStrings.rewardPoints(task.reward),
                                     style: const TextStyle(
                                       color: AppColors.fireOrange,
                                       fontSize: 12,
@@ -178,7 +179,7 @@ class _TaskAction extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         child: const Text(
-          '已领取',
+          AppStrings.claimed,
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
       );
@@ -188,7 +189,7 @@ class _TaskAction extends StatelessWidget {
       return FilledButton(
         onPressed: () {
           userStore.claimTask(task);
-          showAppSnack(context, '领取成功 +${task.reward} 积分');
+          showAppSnack(context, AppStrings.claimSuccess(task.reward));
         },
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.hotPink,
@@ -196,7 +197,7 @@ class _TaskAction extends StatelessWidget {
           minimumSize: const Size(0, 32),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
-        child: const Text('领取', style: TextStyle(fontSize: 12)),
+        child: const Text(AppStrings.claim, style: TextStyle(fontSize: 12)),
       );
     }
 
@@ -205,10 +206,13 @@ class _TaskAction extends StatelessWidget {
       onPressed: () {
         if (task.id == 't1') {
           userStore.checkIn();
-          showAppSnack(context, '签到成功，请领取奖励');
+          showAppSnack(context, AppStrings.checkInAndClaim);
         } else {
           userStore.progressTask(task.id, task.id == 't2' ? 5 : 1);
-          showAppSnack(context, '任务进度 +${task.id == 't2' ? 5 : 1}');
+          showAppSnack(
+            context,
+            AppStrings.taskProgress(task.id == 't2' ? 5 : 1),
+          );
         }
       },
       style: OutlinedButton.styleFrom(
@@ -219,7 +223,7 @@ class _TaskAction extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
       child: Text(
-        task.id == 't1' ? '签到' : '去完成',
+        task.id == 't1' ? AppStrings.checkIn : AppStrings.goComplete,
         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
       ),
     );

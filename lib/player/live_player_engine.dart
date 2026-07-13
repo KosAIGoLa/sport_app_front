@@ -7,6 +7,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
+import '../core/app_strings.dart';
 import 'live_source.dart';
 
 /// Engine around ByteDance **西瓜播放器 (xgplayer)** hosted in a WebView.
@@ -85,7 +86,7 @@ class LivePlayerEngine {
     await _readyCompleter.future.timeout(
       const Duration(seconds: 20),
       onTimeout: () {
-        throw TimeoutException('西瓜播放器宿主页加载超时');
+        throw TimeoutException(AppStrings.xiguaHostTimeout);
       },
     );
   }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../core/app_strings.dart';
 import '../theme/app_theme.dart';
 import 'live_marquee.dart';
 import 'live_player_engine.dart';
@@ -225,7 +226,7 @@ class LivePlayerViewState extends State<LivePlayerView> {
                         color: Colors.white70, size: 40),
                     const SizedBox(height: 10),
                     const Text(
-                      '播放失败',
+                      AppStrings.playbackFailed,
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
@@ -246,7 +247,7 @@ class LivePlayerViewState extends State<LivePlayerView> {
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.hotPink,
                       ),
-                      child: const Text('重试'),
+                      child: const Text(AppStrings.retry),
                     ),
                   ],
                 ),
@@ -311,12 +312,12 @@ class _ProtocolBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = source.resolvedProtocol;
     final label = switch (p) {
-      LiveProtocol.flv => 'FLV·西瓜',
+      LiveProtocol.flv => AppStrings.flvXigua,
       LiveProtocol.hls => source.encryption == HlsEncryption.aes128
-          ? 'HLS·AES·西瓜'
-          : 'HLS·西瓜',
-      LiveProtocol.progressive => 'MP4·西瓜',
-      LiveProtocol.auto => '西瓜',
+          ? AppStrings.hlsAesXigua
+          : AppStrings.hlsXigua,
+      LiveProtocol.progressive => AppStrings.mp4Xigua,
+      LiveProtocol.auto => AppStrings.xigua,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

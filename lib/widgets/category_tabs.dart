@@ -27,9 +27,9 @@ class CategoryTabs extends StatelessWidget {
           final cat = StreamCategory.values[index];
           final isSelected = cat == selected;
           final textColor = light
-              ? (isSelected ? AppColors.hotPink : AppColors.textSecondary)
+              ? (isSelected ? AppColors.primaryPurple : AppColors.textSecondary)
               : (isSelected ? Colors.white : Colors.white.withValues(alpha: 0.72));
-          final underline = light ? AppColors.hotPink : Colors.white;
+          final underline = light ? AppColors.primaryPurple : Colors.white;
 
           return GestureDetector(
             onTap: () => onSelected(cat),

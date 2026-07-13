@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../models/live_stream.dart';
 import 'mock_data.dart';
 
@@ -7,11 +8,11 @@ final userStore = UserStore();
 
 class UserProfile {
   UserProfile({
-    this.nickname = '体育达人',
+    this.nickname = AppStrings.defaultNickname,
     this.userId = '88886666',
-    this.bio = '热爱足球与电竞的体育迷',
-    this.gender = '男',
-    this.region = '上海',
+    this.bio = AppStrings.defaultBio,
+    this.gender = AppStrings.defaultGender,
+    this.region = AppStrings.defaultRegion,
   });
 
   String nickname;
@@ -185,7 +186,7 @@ class UserStore extends ChangeNotifier {
       ),
       UserRelation(
         id: 'h3',
-        name: '小九直播',
+        name: '阿巴直播',
         subtitle: '综合体育 · 56w 粉丝',
         isFollowing: true,
         avatarColor: const Color(0xFF39E75F),
@@ -277,20 +278,98 @@ class UserStore extends ChangeNotifier {
     ];
 
     gifts = [
-      GiftRecord(name: '火箭', icon: Icons.rocket_launch, count: 12, from: '球迷001', time: '今天 14:20', coinValue: 500),
-      GiftRecord(name: '足球', icon: Icons.sports_soccer, count: 88, from: '夜猫子', time: '今天 12:05', coinValue: 10),
-      GiftRecord(name: '奖杯', icon: Icons.emoji_events, count: 3, from: '金球先生', time: '昨天', coinValue: 1000),
-      GiftRecord(name: '鲜花', icon: Icons.local_florist, count: 200, from: '小透明', time: '昨天', coinValue: 1),
-      GiftRecord(name: '跑车', icon: Icons.directions_car, count: 1, from: '体育迷A', time: '3天前', coinValue: 5000),
+      GiftRecord(
+        name: AppStrings.rocket,
+        icon: Icons.rocket_launch,
+        count: 12,
+        from: '球迷001',
+        time: '今天 14:20',
+        coinValue: 500,
+      ),
+      GiftRecord(
+        name: AppStrings.footballGift,
+        icon: Icons.sports_soccer,
+        count: 88,
+        from: '夜猫子',
+        time: '今天 12:05',
+        coinValue: 10,
+      ),
+      GiftRecord(
+        name: AppStrings.trophy,
+        icon: Icons.emoji_events,
+        count: 3,
+        from: '金球先生',
+        time: '昨天',
+        coinValue: 1000,
+      ),
+      GiftRecord(
+        name: AppStrings.flower,
+        icon: Icons.local_florist,
+        count: 200,
+        from: '小透明',
+        time: '昨天',
+        coinValue: 1,
+      ),
+      GiftRecord(
+        name: AppStrings.sportsCar,
+        icon: Icons.directions_car,
+        count: 1,
+        from: '体育迷A',
+        time: '3天前',
+        coinValue: 5000,
+      ),
     ];
 
     tasks = [
-      DailyTask(id: 't1', title: '每日签到', desc: '打开 App 完成签到', reward: 10, target: 1, progress: 0),
-      DailyTask(id: 't2', title: '观看直播', desc: '累计观看直播 30 分钟', reward: 30, target: 30, progress: 12),
-      DailyTask(id: 't3', title: '发送弹幕', desc: '在直播间发送 3 条弹幕', reward: 15, target: 3, progress: 1),
-      DailyTask(id: 't4', title: '分享直播', desc: '分享任意一场直播', reward: 20, target: 1, progress: 0),
-      DailyTask(id: 't5', title: '关注主播', desc: '关注 1 位新主播', reward: 15, target: 1, progress: 0),
-      DailyTask(id: 't6', title: '社区互动', desc: '在社区点赞或评论', reward: 10, target: 1, progress: 1, claimed: false),
+      DailyTask(
+        id: 't1',
+        title: AppStrings.taskCheckIn,
+        desc: AppStrings.taskCheckInDesc,
+        reward: 10,
+        target: 1,
+        progress: 0,
+      ),
+      DailyTask(
+        id: 't2',
+        title: AppStrings.taskWatchLive,
+        desc: AppStrings.taskWatchLiveDesc,
+        reward: 30,
+        target: 30,
+        progress: 12,
+      ),
+      DailyTask(
+        id: 't3',
+        title: AppStrings.taskSendDanmaku,
+        desc: AppStrings.taskSendDanmakuDesc,
+        reward: 15,
+        target: 3,
+        progress: 1,
+      ),
+      DailyTask(
+        id: 't4',
+        title: AppStrings.taskShareLive,
+        desc: AppStrings.taskShareLiveDesc,
+        reward: 20,
+        target: 1,
+        progress: 0,
+      ),
+      DailyTask(
+        id: 't5',
+        title: AppStrings.taskFollowHost,
+        desc: AppStrings.taskFollowHostDesc,
+        reward: 15,
+        target: 1,
+        progress: 0,
+      ),
+      DailyTask(
+        id: 't6',
+        title: AppStrings.taskCommunity,
+        desc: AppStrings.taskCommunityDesc,
+        reward: 10,
+        target: 1,
+        progress: 1,
+        claimed: false,
+      ),
     ];
 
     bets = [
@@ -333,18 +412,42 @@ class UserStore extends ChangeNotifier {
     ];
 
     pointHistory = [
-      PointRecord(title: '每日签到', amount: 10, time: '昨天'),
-      PointRecord(title: '观看直播奖励', amount: 30, time: '昨天'),
-      PointRecord(title: '竞猜获胜', amount: 63, time: '昨天'),
-      PointRecord(title: '兑换礼品', amount: -100, time: '3天前'),
-      PointRecord(title: '新用户奖励', amount: 100, time: '上周'),
+      PointRecord(title: AppStrings.pointCheckIn, amount: 10, time: '昨天'),
+      PointRecord(
+        title: AppStrings.pointWatchReward,
+        amount: 30,
+        time: '昨天',
+      ),
+      PointRecord(title: AppStrings.pointBetWin, amount: 63, time: '昨天'),
+      PointRecord(title: AppStrings.pointRedeemGift, amount: -100, time: '3天前'),
+      PointRecord(title: AppStrings.pointNewUser, amount: 100, time: '上周'),
     ];
 
     walletTxs = [
-      WalletTx(title: '充值', amount: 100, time: '今天 11:00', isIncome: true),
-      WalletTx(title: '购买礼物-火箭', amount: -50, time: '今天 14:20', isIncome: false),
-      WalletTx(title: '竞猜返还', amount: 63, time: '昨天', isIncome: true),
-      WalletTx(title: '提现', amount: -20, time: '3天前', isIncome: false),
+      WalletTx(
+        title: AppStrings.txRecharge,
+        amount: 100,
+        time: '今天 11:00',
+        isIncome: true,
+      ),
+      WalletTx(
+        title: AppStrings.txBuyGift(AppStrings.rocket),
+        amount: -50,
+        time: '今天 14:20',
+        isIncome: false,
+      ),
+      WalletTx(
+        title: AppStrings.txBetReturn,
+        amount: 63,
+        time: '昨天',
+        isIncome: true,
+      ),
+      WalletTx(
+        title: AppStrings.txWithdraw,
+        amount: -20,
+        time: '3天前',
+        isIncome: false,
+      ),
     ];
   }
 
@@ -435,7 +538,7 @@ class UserStore extends ChangeNotifier {
       PointRecord(
         title: task.title,
         amount: task.reward,
-        time: '刚刚',
+        time: AppStrings.justNow,
       ),
     );
     notifyListeners();
@@ -478,12 +581,16 @@ class UserStore extends ChangeNotifier {
         odds: odds,
         stake: stake,
         status: 'pending',
-        time: '刚刚',
+        time: AppStrings.justNow,
       ),
     );
     pointHistory.insert(
       0,
-      PointRecord(title: '竞猜投注', amount: -stake, time: '刚刚'),
+      PointRecord(
+        title: AppStrings.txBet,
+        amount: -stake,
+        time: AppStrings.justNow,
+      ),
     );
     notifyListeners();
   }
@@ -492,7 +599,12 @@ class UserStore extends ChangeNotifier {
     balance += amount;
     walletTxs.insert(
       0,
-      WalletTx(title: '充值', amount: amount, time: '刚刚', isIncome: true),
+      WalletTx(
+        title: AppStrings.txRecharge,
+        amount: amount,
+        time: AppStrings.justNow,
+        isIncome: true,
+      ),
     );
     // Bonus coins
     coins += (amount * 10).round();
@@ -504,7 +616,12 @@ class UserStore extends ChangeNotifier {
     balance -= amount;
     walletTxs.insert(
       0,
-      WalletTx(title: '提现', amount: -amount, time: '刚刚', isIncome: false),
+      WalletTx(
+        title: AppStrings.txWithdraw,
+        amount: -amount,
+        time: AppStrings.justNow,
+        isIncome: false,
+      ),
     );
     notifyListeners();
   }
@@ -515,7 +632,12 @@ class UserStore extends ChangeNotifier {
     coins += coinAmount;
     walletTxs.insert(
       0,
-      WalletTx(title: '购买金币 x$coinAmount', amount: -cost, time: '刚刚', isIncome: false),
+      WalletTx(
+        title: AppStrings.txBuyCoins(coinAmount),
+        amount: -cost,
+        time: AppStrings.justNow,
+        isIncome: false,
+      ),
     );
     notifyListeners();
   }
@@ -526,7 +648,11 @@ class UserStore extends ChangeNotifier {
     coins += coinGain;
     pointHistory.insert(
       0,
-      PointRecord(title: '积分兑换金币', amount: -cost, time: '刚刚'),
+      PointRecord(
+        title: AppStrings.txExchangeCoins,
+        amount: -cost,
+        time: AppStrings.justNow,
+      ),
     );
     notifyListeners();
   }
@@ -565,7 +691,7 @@ class UserStore extends ChangeNotifier {
       UserRelation(
         id: 'host_${hostName.hashCode}',
         name: hostName,
-        subtitle: subtitle ?? '直播主播',
+        subtitle: subtitle ?? AppStrings.hostSubtitle,
         isFollowing: true,
         avatarColor: const Color(0xFFFF2D78),
       ),
@@ -602,9 +728,9 @@ class UserStore extends ChangeNotifier {
     walletTxs.insert(
       0,
       WalletTx(
-        title: '赠送礼物-$name x$count',
+        title: AppStrings.txSendGift(name, count),
         amount: -(total / 10.0),
-        time: '刚刚',
+        time: AppStrings.justNow,
         isIncome: false,
       ),
     );
@@ -616,7 +742,7 @@ class UserStore extends ChangeNotifier {
         icon: icon,
         count: count,
         from: profile.nickname,
-        time: '刚刚',
+        time: AppStrings.justNow,
         coinValue: unitPrice,
       ),
     );
@@ -627,6 +753,8 @@ class UserStore extends ChangeNotifier {
   void onChatSent() => progressTask('t3');
 
   void onLiveShared() => progressTask('t4');
+
+  void onCommunityInteract() => progressTask('t6', 1);
 
   void onWatchMinute() => progressTask('t2', 1);
 

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../core/app_enums.dart';
+import '../core/app_strings.dart';
 import '../data/mock_data.dart';
 import '../theme/app_theme.dart';
 import '../screens/match_detail_page.dart';
+import 'profile_scaffold.dart';
 
 /// 赛程 Tab 主体（对齐 img8 / img9）
 class ScheduleView extends StatefulWidget {
@@ -18,7 +21,7 @@ class ScheduleView extends StatefulWidget {
 
 class _ScheduleViewState extends State<ScheduleView> {
   String _dayId = 'today';
-  String _sport = '足球';
+  SportType _sport = SportType.football;
 
   List<ScheduleMatch> get _matches {
     var list = MockData.scheduleBy(dayId: _dayId, sport: _sport);
@@ -67,23 +70,23 @@ class _ScheduleViewState extends State<ScheduleView> {
             children: [
               _SportChip(
                 icon: Icons.sports_soccer,
-                label: '足球',
-                selected: _sport == '足球',
-                onTap: () => setState(() => _sport = '足球'),
+                label: AppStrings.football,
+                selected: _sport == SportType.football,
+                onTap: () => setState(() => _sport = SportType.football),
               ),
               const SizedBox(width: 10),
               _SportChip(
                 icon: Icons.sports_basketball,
-                label: '篮球',
-                selected: _sport == '篮球',
-                onTap: () => setState(() => _sport = '篮球'),
+                label: AppStrings.basketball,
+                selected: _sport == SportType.basketball,
+                onTap: () => setState(() => _sport = SportType.basketball),
               ),
               const SizedBox(width: 10),
               _SportChip(
                 icon: Icons.sports_esports,
-                label: '电竞',
-                selected: _sport == '电竞',
-                onTap: () => setState(() => _sport = '电竞'),
+                label: AppStrings.esports,
+                selected: _sport == SportType.esports,
+                onTap: () => setState(() => _sport = SportType.esports),
               ),
             ],
           ),
@@ -91,11 +94,9 @@ class _ScheduleViewState extends State<ScheduleView> {
         const SizedBox(height: 10),
         Expanded(
           child: matches.isEmpty
-              ? const Center(
-                  child: Text(
-                    '没有更多数据',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
+              ? const EmptyState(
+                  icon: Icons.calendar_month_outlined,
+                  message: AppStrings.noMoreData,
                 )
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 100),
@@ -106,14 +107,9 @@ class _ScheduleViewState extends State<ScheduleView> {
                     if (index == matches.length) {
                       return const Padding(
                         padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Center(
-                          child: Text(
-                            '没有更多数据',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13,
-                            ),
-                          ),
+                        child: EmptyState(
+                          icon: Icons.calendar_month_outlined,
+                          message: AppStrings.noMoreData,
                         ),
                       );
                     }
@@ -240,13 +236,17 @@ class _SportChip extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         decoration: BoxDecoration(
-          gradient: selected ? AppColors.fabGradient : null,
+          gradient: selected
+              ? const LinearGradient(
+                  colors: [AppColors.primaryPurple, AppColors.primaryDeep],
+                )
+              : null,
           color: selected ? null : Colors.white,
           borderRadius: BorderRadius.circular(AppRadius.full),
           border: Border.all(
             color: selected ? Colors.transparent : AppColors.border,
           ),
-          boxShadow: selected ? AppShadows.soft(AppColors.hotPink) : null,
+          boxShadow: selected ? AppShadows.soft(AppColors.primaryPurple) : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

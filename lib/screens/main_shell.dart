@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../theme/app_theme.dart';
 import 'community_page.dart';
 import 'live_page.dart';
@@ -25,11 +26,11 @@ class _MainShellState extends State<MainShell> {
   ];
 
   static const _items = [
-    (Icons.videocam_rounded, Icons.videocam_outlined, '直播'),
-    (Icons.emoji_events_rounded, Icons.emoji_events_outlined, '赛事'),
-    (Icons.notifications_rounded, Icons.notifications_none_rounded, '通知'),
-    (Icons.grid_view_rounded, Icons.grid_view_outlined, '社区'),
-    (Icons.person_rounded, Icons.person_outline_rounded, '我的'),
+    (Icons.videocam_rounded, Icons.videocam_outlined, AppStrings.navLive),
+    (Icons.emoji_events_rounded, Icons.emoji_events_outlined, AppStrings.navMatches),
+    (Icons.notifications_rounded, Icons.notifications_none_rounded, AppStrings.navNotifications),
+    (Icons.grid_view_rounded, Icons.grid_view_outlined, AppStrings.navCommunity),
+    (Icons.person_rounded, Icons.person_outline_rounded, AppStrings.navProfile),
   ];
 
   @override
@@ -98,7 +99,7 @@ class _NavItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
             color: selected
-                ? AppColors.hotPink.withValues(alpha: 0.08)
+                ? AppColors.primaryPurple.withValues(alpha: 0.08)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
@@ -110,7 +111,7 @@ class _NavItem extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 child: Icon(
                   selected ? icon : outlined,
-                  color: selected ? AppColors.hotPink : AppColors.navInactive,
+                  color: selected ? AppColors.primaryPurple : AppColors.navInactive,
                   size: 24,
                 ),
               ),
@@ -120,7 +121,7 @@ class _NavItem extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10.5,
                   letterSpacing: -0.1,
-                  color: selected ? AppColors.hotPink : AppColors.navInactive,
+                  color: selected ? AppColors.primaryPurple : AppColors.navInactive,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),

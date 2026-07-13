@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_strings.dart';
 import '../../data/user_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/profile_scaffold.dart';
@@ -16,7 +17,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   late String _gender;
   late String _region;
 
-  static const _regions = ['北京', '上海', '广州', '深圳', '杭州', '成都', '其他'];
+  static const _regions = AppStrings.regions;
 
   @override
   void initState() {
@@ -38,11 +39,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void _save() {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      showAppSnack(context, '昵称不能为空');
+      showAppSnack(context, AppStrings.nicknameEmpty);
       return;
     }
     if (name.length > 16) {
-      showAppSnack(context, '昵称最多 16 个字符');
+      showAppSnack(context, AppStrings.nicknameTooLong);
       return;
     }
     userStore.updateProfile(
@@ -51,19 +52,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
       gender: _gender,
       region: _region,
     );
-    showAppSnack(context, '资料已保存');
+    showAppSnack(context, AppStrings.profileSaved);
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     return ProfileScaffold(
-      title: '编辑资料',
+      title: AppStrings.editProfile,
       actions: [
         TextButton(
           onPressed: _save,
           child: const Text(
-            '保存',
+            AppStrings.save,
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
           ),
         ),
@@ -79,18 +80,21 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   height: 88,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.primaryPurple, width: 2),
-                    gradient: const LinearGradient(
-                      colors: [AppColors.softPink, AppColors.primaryPurple],
-                    ),
+                    color: AppColors.primaryPurple,
+                    border: Border.all(color: Colors.white, width: 2),
                   ),
-                  child: const Icon(Icons.person, color: Colors.white, size: 48),
+                  child: const Icon(
+                    Icons.person,
+                    color: Colors.white,
+                    size: 48,
+                  ),
                 ),
                 Positioned(
                   right: 0,
                   bottom: 0,
                   child: GestureDetector(
-                    onTap: () => showAppSnack(context, '头像上传功能演示：已选择默认头像'),
+                    onTap: () =>
+                        showAppSnack(context, AppStrings.avatarUploadDemo),
                     child: Container(
                       width: 28,
                       height: 28,
@@ -98,7 +102,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         color: AppColors.hotPink,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.camera_alt, color: Colors.white, size: 14),
+                      child: const Icon(
+                        Icons.camera_alt,
+                        color: Colors.white,
+                        size: 14,
+                      ),
                     ),
                   ),
                 ),
@@ -109,39 +117,52 @@ class _EditProfilePageState extends State<EditProfilePage> {
           Center(
             child: Text(
               'ID: ${userStore.profile.userId}',
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+              ),
             ),
           ),
           const SizedBox(height: 24),
           _Field(
-            label: '昵称',
+            label: AppStrings.nicknameLabel,
             child: TextField(
               controller: _nameCtrl,
               maxLength: 16,
-              decoration: _inputDeco('请输入昵称'),
+              decoration: _inputDeco(AppStrings.nicknameHint),
             ),
           ),
           _Field(
-            label: '个性签名',
+            label: AppStrings.bioLabel,
             child: TextField(
               controller: _bioCtrl,
               maxLength: 60,
               maxLines: 3,
-              decoration: _inputDeco('介绍一下自己'),
+              decoration: _inputDeco(AppStrings.bioHint),
             ),
           ),
           _Field(
-            label: '性别',
+            label: AppStrings.genderLabel,
             child: Row(
               children: [
-                for (final g in ['男', '女', '保密']) ...[
+                for (final g in [
+                  AppStrings.male,
+                  AppStrings.female,
+                  AppStrings.secret,
+                ]) ...[
                   ChoiceChip(
                     label: Text(g),
                     selected: _gender == g,
-                    selectedColor: AppColors.primaryPurple.withValues(alpha: 0.15),
+                    selectedColor: AppColors.primaryPurple.withValues(
+                      alpha: 0.15,
+                    ),
                     labelStyle: TextStyle(
-                      color: _gender == g ? AppColors.primaryPurple : AppColors.textPrimary,
-                      fontWeight: _gender == g ? FontWeight.w600 : FontWeight.w400,
+                      color: _gender == g
+                          ? AppColors.primaryPurple
+                          : AppColors.textPrimary,
+                      fontWeight: _gender == g
+                          ? FontWeight.w600
+                          : FontWeight.w400,
                     ),
                     onSelected: (_) => setState(() => _gender = g),
                   ),
@@ -151,10 +172,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
             ),
           ),
           _Field(
-            label: '地区',
+            label: AppStrings.regionLabel,
             child: DropdownButtonFormField<String>(
               // ignore: deprecated_member_use
-              value: _regions.contains(_region) ? _region : '其他',
+              value: _regions.contains(_region)
+                  ? _region
+                  : AppStrings.regionOther,
               decoration: _inputDeco(null),
               items: _regions
                   .map((r) => DropdownMenuItem(value: r, child: Text(r)))

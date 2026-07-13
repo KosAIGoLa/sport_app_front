@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_strings.dart';
 import '../../data/user_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/profile_scaffold.dart';
@@ -18,11 +19,15 @@ class RelationsPage extends StatelessWidget {
       builder: (context, _) {
         final list = isFollowing ? userStore.following : userStore.followers;
         return ProfileScaffold(
-          title: isFollowing ? '关注 (${list.length})' : '粉丝 (${list.length})',
+          title: isFollowing
+              ? AppStrings.followingTitle(list.length)
+              : AppStrings.followersTitle(list.length),
           body: list.isEmpty
               ? EmptyState(
                   icon: Icons.people_outline,
-                  message: isFollowing ? '还没有关注任何人' : '还没有粉丝',
+                  message: isFollowing
+                      ? AppStrings.noFollowingYet
+                      : AppStrings.noFollowersYet,
                 )
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
@@ -60,14 +65,17 @@ class RelationsPage extends StatelessWidget {
                               // Unfollow from following list
                               showConfirmDialog(
                                 context,
-                                title: '取消关注',
-                                content: '确定取消关注 ${user.name} 吗？',
-                                confirmText: '取消关注',
+                                title: AppStrings.unfollow,
+                                content: AppStrings.unfollowConfirmName(user.name),
+                                confirmText: AppStrings.unfollow,
                               ).then((ok) {
                                 if (ok) {
                                   userStore.unfollowById(user.id);
                                   if (context.mounted) {
-                                    showAppSnack(context, '已取消关注 ${user.name}');
+                                    showAppSnack(
+                                      context,
+                                      AppStrings.unfollowedName(user.name),
+                                    );
                                   }
                                 }
                               });
@@ -75,7 +83,9 @@ class RelationsPage extends StatelessWidget {
                               userStore.toggleFollow(user);
                               showAppSnack(
                                 context,
-                                user.isFollowing ? '已关注 ${user.name}' : '已取消关注',
+                                user.isFollowing
+                                    ? AppStrings.followedName(user.name)
+                                    : AppStrings.unfollowed,
                               );
                             }
                           },
@@ -111,7 +121,7 @@ class _FollowButton extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
         child: Text(
-          isFollowing ? '已关注' : '回关',
+          isFollowing ? AppStrings.followed : AppStrings.followBack,
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         ),
       ),
@@ -128,7 +138,7 @@ class LikesPage extends StatelessWidget {
       listenable: userStore,
       builder: (context, _) {
         return ProfileScaffold(
-          title: '获赞',
+          title: AppStrings.likesTitle,
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -141,7 +151,7 @@ class LikesPage extends StatelessWidget {
                 child: Column(
                   children: [
                     const Text(
-                      '累计获赞',
+                      AppStrings.totalLikes,
                       style: TextStyle(color: Colors.white70, fontSize: 14),
                     ),
                     const SizedBox(height: 8),
@@ -167,13 +177,29 @@ class LikesPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: Column(
                   children: [
-                    _LikeRow(name: '球迷001', action: '赞了你的动态', time: '2分钟前'),
+                    _LikeRow(
+                      name: '球迷001',
+                      action: '赞了你的动态',
+                      time: '2分钟前',
+                    ),
                     const Divider(height: 1, indent: 56),
-                    _LikeRow(name: '夜猫子', action: '赞了你的评论', time: '1小时前'),
+                    _LikeRow(
+                      name: '夜猫子',
+                      action: '赞了你的评论',
+                      time: '1小时前',
+                    ),
                     const Divider(height: 1, indent: 56),
-                    _LikeRow(name: '金球先生', action: '赞了你的预测', time: '昨天'),
+                    _LikeRow(
+                      name: '金球先生',
+                      action: '赞了你的预测',
+                      time: '昨天',
+                    ),
                     const Divider(height: 1, indent: 56),
-                    _LikeRow(name: '小透明', action: '赞了你的动态', time: '2天前'),
+                    _LikeRow(
+                      name: '小透明',
+                      action: '赞了你的动态',
+                      time: '2天前',
+                    ),
                   ],
                 ),
               ),
@@ -227,7 +253,7 @@ class PointsPage extends StatelessWidget {
       listenable: userStore,
       builder: (context, _) {
         return ProfileScaffold(
-          title: '我的积分',
+          title: AppStrings.myPoints,
           body: Column(
             children: [
               Container(
@@ -240,7 +266,7 @@ class PointsPage extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    const Text('当前积分', style: TextStyle(color: Colors.white70)),
+                    const Text(AppStrings.currentPoints, style: TextStyle(color: Colors.white70)),
                     const SizedBox(height: 6),
                     Text(
                       '${userStore.points}',
@@ -258,17 +284,17 @@ class PointsPage extends StatelessWidget {
                           onPressed: () {
                             final ok = userStore.points >= 100;
                             if (!ok) {
-                              showAppSnack(context, '积分不足，满 100 可兑换 50 金币');
+                              showAppSnack(context, AppStrings.exchangeRule);
                               return;
                             }
                             userStore.exchangePoints(100, 50);
-                            showAppSnack(context, '已用 100 积分兑换 50 金币');
+                            showAppSnack(context, AppStrings.exchangedPointsToCoins);
                           },
                           style: FilledButton.styleFrom(
                             backgroundColor: Colors.white,
                             foregroundColor: AppColors.primaryPurple,
                           ),
-                          child: const Text('100积分 → 50金币'),
+                          child: const Text(AppStrings.exchangeButton),
                         ),
                       ],
                     ),
@@ -280,7 +306,7 @@ class PointsPage extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '积分明细',
+                    AppStrings.pointsDetail,
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                   ),
                 ),

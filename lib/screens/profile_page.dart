@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../data/user_store.dart';
 import '../theme/app_theme.dart';
 import 'profile/bets_page.dart';
@@ -142,7 +143,7 @@ class ProfilePage extends StatelessWidget {
                             Icons.settings_outlined,
                             color: Colors.white,
                           ),
-                          tooltip: '设置',
+                          tooltip: AppStrings.settings,
                         ),
                       ],
                     ),
@@ -151,7 +152,7 @@ class ProfilePage extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _Stat(
-                          label: '关注',
+                          label: AppStrings.following,
                           value: '${userStore.followingCount}',
                           onTap: () => _open(
                             context,
@@ -159,7 +160,7 @@ class ProfilePage extends StatelessWidget {
                           ),
                         ),
                         _Stat(
-                          label: '粉丝',
+                          label: AppStrings.followers,
                           value: '${userStore.followersCount}',
                           onTap: () => _open(
                             context,
@@ -167,12 +168,12 @@ class ProfilePage extends StatelessWidget {
                           ),
                         ),
                         _Stat(
-                          label: '获赞',
+                          label: AppStrings.likes,
                           value: userStore.likesLabel,
                           onTap: () => _open(context, const LikesPage()),
                         ),
                         _Stat(
-                          label: '积分',
+                          label: AppStrings.points,
                           value: '${userStore.points}',
                           onTap: () => _open(context, const PointsPage()),
                         ),
@@ -189,7 +190,7 @@ class ProfilePage extends StatelessWidget {
                       items: [
                         _MenuItem(
                           Icons.history,
-                          '观看历史',
+                          AppStrings.watchHistory,
                           badge: userStore.history.isEmpty
                               ? null
                               : '${userStore.history.length}',
@@ -197,7 +198,7 @@ class ProfilePage extends StatelessWidget {
                         ),
                         _MenuItem(
                           Icons.favorite_border,
-                          '我的收藏',
+                          AppStrings.myFavorites,
                           badge: userStore.favorites.isEmpty
                               ? null
                               : '${userStore.favorites.length}',
@@ -205,7 +206,7 @@ class ProfilePage extends StatelessWidget {
                         ),
                         _MenuItem(
                           Icons.card_giftcard,
-                          '我的礼物',
+                          AppStrings.myGifts,
                           onTap: () => _open(context, const GiftsPage()),
                         ),
                       ],
@@ -215,18 +216,18 @@ class ProfilePage extends StatelessWidget {
                       items: [
                         _MenuItem(
                           Icons.assignment_outlined,
-                          '每日任务',
+                          AppStrings.dailyTasks,
                           badge: _taskBadge(),
                           onTap: () => _open(context, const DailyTasksPage()),
                         ),
                         _MenuItem(
                           Icons.emoji_events_outlined,
-                          '我的竞猜',
+                          AppStrings.myBets,
                           onTap: () => _open(context, const BetsPage()),
                         ),
                         _MenuItem(
                           Icons.wallet_outlined,
-                          '钱包',
+                          AppStrings.wallet,
                           subtitle:
                               '¥${userStore.balance.toStringAsFixed(2)}',
                           onTap: () => _open(context, const WalletPage()),
@@ -238,12 +239,12 @@ class ProfilePage extends StatelessWidget {
                       items: [
                         _MenuItem(
                           Icons.help_outline,
-                          '帮助与反馈',
+                          AppStrings.helpFeedback,
                           onTap: () => _open(context, const HelpPage()),
                         ),
                         _MenuItem(
                           Icons.info_outline,
-                          '关于我们',
+                          AppStrings.aboutUs,
                           onTap: () => _open(context, const AboutPage()),
                         ),
                       ],
@@ -348,10 +349,17 @@ class _MenuCard extends StatelessWidget {
             for (var i = 0; i < items.length; i++) ...[
               ListTile(
                 leading: Container(
-                  width: 36,
-                  height: 36,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryPurple.withValues(alpha: 0.1),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppColors.primaryPurple.withValues(alpha: 0.12),
+                        AppColors.primaryMagenta.withValues(alpha: 0.08),
+                      ],
+                    ),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(items[i].icon, color: AppColors.primaryPurple, size: 20),
@@ -397,7 +405,7 @@ class _MenuCard extends StatelessWidget {
                         ),
                       ),
                     const Icon(Icons.chevron_right_rounded,
-                        color: AppColors.tabInactive),
+                        color: AppColors.textTertiary),
                   ],
                 ),
                 onTap: items[i].onTap,

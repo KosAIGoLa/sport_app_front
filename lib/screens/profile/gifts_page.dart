@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_strings.dart';
 import '../../data/user_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/profile_scaffold.dart';
@@ -16,7 +17,7 @@ class GiftsPage extends StatelessWidget {
             gifts.fold<int>(0, (sum, g) => sum + g.coinValue * g.count);
 
         return ProfileScaffold(
-          title: '我的礼物',
+          title: AppStrings.myGifts,
           body: Column(
             children: [
               Container(
@@ -30,19 +31,22 @@ class GiftsPage extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: _StatBlock(label: '收到礼物', value: '${gifts.length} 种'),
-                    ),
-                    Container(width: 1, height: 36, color: Colors.white24),
-                    Expanded(
                       child: _StatBlock(
-                        label: '总价值',
-                        value: '$totalCoins 币',
+                        label: AppStrings.receivedGifts,
+                        value: AppStrings.giftKinds(gifts.length),
                       ),
                     ),
                     Container(width: 1, height: 36, color: Colors.white24),
                     Expanded(
                       child: _StatBlock(
-                        label: '总数量',
+                        label: AppStrings.totalValue,
+                        value: AppStrings.coinsValue(totalCoins),
+                      ),
+                    ),
+                    Container(width: 1, height: 36, color: Colors.white24),
+                    Expanded(
+                      child: _StatBlock(
+                        label: AppStrings.totalQuantity,
                         value: '${gifts.fold<int>(0, (s, g) => s + g.count)}',
                       ),
                     ),
@@ -53,7 +57,7 @@ class GiftsPage extends StatelessWidget {
                 child: gifts.isEmpty
                     ? const EmptyState(
                         icon: Icons.card_giftcard,
-                        message: '还没有收到礼物',
+                        message: AppStrings.noGiftsYet,
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
@@ -88,11 +92,11 @@ class GiftsPage extends StatelessWidget {
                                 style: const TextStyle(fontWeight: FontWeight.w600),
                               ),
                               subtitle: Text(
-                                '来自 ${g.from} · ${g.time}',
+                                AppStrings.giftFrom(g.from, g.time),
                                 style: const TextStyle(fontSize: 12),
                               ),
                               trailing: Text(
-                                '${g.coinValue * g.count} 币',
+                                AppStrings.coinsValue(g.coinValue * g.count),
                                 style: const TextStyle(
                                   color: AppColors.fireOrange,
                                   fontWeight: FontWeight.w700,
@@ -121,12 +125,12 @@ class GiftsPage extends StatelessWidget {
                                           ),
                                         ),
                                         const SizedBox(height: 8),
-                                        Text('数量：${g.count}'),
-                                        Text('赠送者：${g.from}'),
-                                        Text('时间：${g.time}'),
-                                        Text('单价：${g.coinValue} 币'),
+                                        Text(AppStrings.quantity(g.count)),
+                                        Text(AppStrings.sender(g.from)),
+                                        Text(AppStrings.giftTime(g.time)),
+                                        Text(AppStrings.unitPrice(g.coinValue)),
                                         Text(
-                                          '合计：${g.coinValue * g.count} 币',
+                                          AppStrings.giftTotal(g.coinValue * g.count),
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w700,
                                             color: AppColors.fireOrange,
@@ -139,7 +143,7 @@ class GiftsPage extends StatelessWidget {
                                             backgroundColor: AppColors.primaryPurple,
                                             minimumSize: const Size(double.infinity, 44),
                                           ),
-                                          child: const Text('知道了'),
+                                          child: const Text(AppStrings.gotIt),
                                         ),
                                       ],
                                     ),

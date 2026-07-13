@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../theme/app_theme.dart';
 
 /// Shared sub-page scaffold with modern gradient app bar.
@@ -66,13 +67,20 @@ class EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 80,
-              height: 80,
+              width: 84,
+              height: 84,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.primaryPurple.withValues(alpha: 0.08),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.primaryPurple.withValues(alpha: 0.12),
+                    AppColors.primaryMagenta.withValues(alpha: 0.08),
+                  ],
+                ),
               ),
-              child: Icon(icon, size: 36, color: AppColors.tabInactive),
+              child: Icon(icon, size: 36, color: AppColors.primaryPurple),
             ),
             const SizedBox(height: 16),
             Text(
@@ -114,8 +122,8 @@ Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
   required String content,
-  String confirmText = '确定',
-  String cancelText = '取消',
+  String confirmText = AppStrings.confirm,
+  String cancelText = AppStrings.cancel,
 }) async {
   final result = await showDialog<bool>(
     context: context,

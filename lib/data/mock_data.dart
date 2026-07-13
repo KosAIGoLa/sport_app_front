@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../models/live_stream.dart';
 
 class MockData {
@@ -175,7 +176,7 @@ class MockData {
       id: '13',
       title: '十大恐怖时刻',
       subtitle: 'WWE',
-      hostName: '小九直播1',
+      hostName: '阿巴直播1',
       viewers: 11000,
       category: StreamCategory.recommend,
       chipLabel: '足球精彩瞬间',
@@ -188,7 +189,7 @@ class MockData {
       id: '14',
       title: '一把剪子妄想撬开头骨？',
       subtitle: 'WWE',
-      hostName: '小九直播',
+      hostName: '阿巴直播',
       viewers: 11200,
       category: StreamCategory.recommend,
       chipLabel: '足球',
@@ -201,7 +202,7 @@ class MockData {
       id: '15',
       title: '顶级疯狂时刻',
       subtitle: 'MMA',
-      hostName: '小九直播',
+      hostName: '阿巴直播',
       viewers: 10100,
       category: StreamCategory.recommend,
       chipLabel: '足球精彩瞬间',
@@ -293,7 +294,7 @@ class MockData {
       id: '22',
       title: '最终BOSS战',
       subtitle: '黑神话悟空',
-      hostName: '小九直播',
+      hostName: '阿巴直播',
       viewers: 10600,
       category: StreamCategory.esports,
       chipLabel: '2022世界杯1/8决赛',
@@ -366,7 +367,7 @@ class MockData {
   }
 
   static List<LiveStream> byChip(String chip, List<LiveStream> source) {
-    if (chip == '全部') return source;
+    if (chip == AppStrings.all) return source;
     return source.where((s) => s.chipLabel == chip || s.subtitle.contains(chip) || s.tag == chip).toList();
   }
 
@@ -385,7 +386,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm1',
       dayId: 'today',
-      sport: '足球',
+      sport: SportType.football,
       time: '01:00',
       league: '厄瓜多尔甲级联赛',
       home: '基多大学体育',
@@ -399,7 +400,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm2',
       dayId: 'today',
-      sport: '足球',
+      sport: SportType.football,
       time: '01:00',
       league: '阿根廷丙级曼特波里顿联赛',
       home: '祖文图德尤尼达',
@@ -413,7 +414,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm3',
       dayId: 'today',
-      sport: '足球',
+      sport: SportType.football,
       time: '01:00',
       league: '摩尔多瓦超级联赛',
       home: '米尔沙米',
@@ -427,7 +428,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm4',
       dayId: 'today',
-      sport: '足球',
+      sport: SportType.football,
       time: '01:10',
       league: '哥伦比亚地区联赛',
       home: 'CFD拉诺东方',
@@ -441,7 +442,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm5',
       dayId: 'today',
-      sport: '足球',
+      sport: SportType.football,
       time: '01:15',
       league: '挪威超级联赛',
       home: '萨普斯堡',
@@ -455,7 +456,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm6',
       dayId: 'today',
-      sport: '足球',
+      sport: SportType.football,
       time: '01:20',
       league: '罗马尼亚超级联赛',
       home: '克拉约瓦大学',
@@ -469,7 +470,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm7',
       dayId: 'today',
-      sport: '足球',
+      sport: SportType.football,
       time: '01:30',
       league: '球会友谊赛',
       home: '普罗夫迪夫博特夫',
@@ -483,7 +484,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm8',
       dayId: 'today',
-      sport: '足球',
+      sport: SportType.football,
       time: '01:45',
       league: '巴西里约州乙级联赛B1',
       home: '卡多佐莫雷拉RJ',
@@ -497,7 +498,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm9',
       dayId: 'today',
-      sport: '足球',
+      sport: SportType.football,
       time: '01:45',
       league: '巴西里约州乙级联赛B1',
       home: '布奥斯',
@@ -511,7 +512,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm10',
       dayId: 'today',
-      sport: '足球',
+      sport: SportType.football,
       time: '01:45',
       league: '巴西里约州乙级联赛B1',
       home: '巴拉曼萨',
@@ -526,7 +527,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm11',
       dayId: 'today',
-      sport: '篮球',
+      sport: SportType.basketball,
       time: '10:30',
       league: 'NBA常规赛',
       home: '湖人',
@@ -540,7 +541,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm12',
       dayId: 'today',
-      sport: '篮球',
+      sport: SportType.basketball,
       time: '11:00',
       league: 'NBA常规赛',
       home: '凯尔特人',
@@ -555,7 +556,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm13',
       dayId: 'today',
-      sport: '电竞',
+      sport: SportType.esports,
       time: '18:00',
       league: '全球总决赛',
       home: 'T1',
@@ -569,7 +570,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm14',
       dayId: 'today',
-      sport: '电竞',
+      sport: SportType.esports,
       time: '20:00',
       league: 'CSGO总决赛',
       home: 'Spirit',
@@ -584,7 +585,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm15',
       dayId: 'd1',
-      sport: '足球',
+      sport: SportType.football,
       time: '03:00',
       league: '世界杯',
       home: '法国',
@@ -598,7 +599,7 @@ class MockData {
     ScheduleMatch(
       id: 'sm16',
       dayId: 'd2',
-      sport: '足球',
+      sport: SportType.football,
       time: '03:00',
       league: '世界杯',
       home: '英格兰',
@@ -613,7 +614,7 @@ class MockData {
 
   static List<ScheduleMatch> scheduleBy({
     required String dayId,
-    required String sport,
+    required SportType sport,
   }) {
     return scheduleMatches
         .where((m) => m.dayId == dayId && m.sport == sport)
@@ -783,7 +784,7 @@ class MockData {
     ),
     AppNotification(
       title: '主播开播',
-      body: '小九直播 开始直播了',
+      body: '阿巴直播 开始直播了',
       time: '15分钟前',
       unread: true,
     ),
@@ -821,6 +822,11 @@ class ScheduleItem {
   final String time;
   final String league;
   final bool isLive;
+
+  bool get isBasketball => league.contains(AppStrings.nba);
+  bool get isEsports =>
+      league.contains('总决赛') || league.contains(AppStrings.esports);
+  bool get isWorldCup => league.contains(AppStrings.worldCup);
 }
 
 class HomeBanner {
@@ -841,6 +847,8 @@ class HomeBanner {
   final String footer;
   final String badge;
   final List<Color> colors;
+
+  BadgeType get badgeType => BadgeTypeX.fromBadge(badge);
 }
 
 enum ScheduleMatchStatus { live, inProgress, upcoming, finished }
@@ -877,7 +885,7 @@ class ScheduleMatch {
 
   final String id;
   final String dayId;
-  final String sport;
+  final SportType sport;
   final String time;
   final String league;
   final String home;
@@ -891,13 +899,13 @@ class ScheduleMatch {
   String get statusLabel {
     switch (status) {
       case ScheduleMatchStatus.live:
-        return '直播中';
+        return AppStrings.statusLive;
       case ScheduleMatchStatus.inProgress:
-        return '进行中';
+        return AppStrings.statusInProgress;
       case ScheduleMatchStatus.upcoming:
-        return '未开始';
+        return AppStrings.statusUpcoming;
       case ScheduleMatchStatus.finished:
-        return '已结束';
+        return AppStrings.statusFinished;
     }
   }
 
@@ -926,6 +934,11 @@ class UpcomingMatch {
   final String awayFlag;
   final String date;
   final String time;
+
+  bool get isWorldCup => league.contains(AppStrings.worldCup);
+  bool get isNba => league.contains(AppStrings.nba);
+  bool get isEsports =>
+      league.contains('总决赛') || league.contains(AppStrings.esports);
 }
 
 class AppNotification {
